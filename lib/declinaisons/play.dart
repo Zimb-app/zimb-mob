@@ -136,25 +136,21 @@ class DeclinaisonJeux extends Declinaison {
     ];
   }
 
-  /// Android : la bannière floutée en fond et l'icône au centre. PC : la
-  /// première capture (1920 × 1080) floutée en fond et nette au centre.
+  /// Cartes carrées : l'icône du jeu quand il en a une.
   @override
   PlanAffiche affiche(ZimbElement e, ContexteZimb ctx) {
     final d = e.details;
     final captures = d['captures'] is List ? (d['captures'] as List).whereType<String>().toList() : const <String>[];
-    final banniere = d['banniere'] as String?;
-    if (d['plateforme'] == 'PC') {
-      final net = captures.isEmpty ? e.image : imageGrande(captures.first);
-      return PlanAffiche(image: net, plein: false, premierPlan: net);
-    }
-    final icone = e.image == null ? null : imageGrande(e.image!);
-    return PlanAffiche(
-      image: banniere ?? (captures.isEmpty ? icone : captures.first),
-      plein: false,
-      premierPlan: icone,
-      icone: true,
-    );
+    // L'icône du jeu, carrée, en pleine carte ; les jeux PC (Steam) n'en ont
+    // pas : leur première capture, recadrée au carré.
+    if (d['plateforme'] != 'PC' && e.image != null) return PlanAffiche(image: imageGrande(e.image!), ratio: 1);
+    final capture = captures.isEmpty ? e.image : imageGrande(captures.first);
+    return PlanAffiche(image: capture, ratio: 1);
   }
+
+  /// Cartes carrées : deux colonnes sur un téléphone.
+  @override
+  int colonnes(double largeur) => largeur < 700 ? 2 : 3;
 
   @override
   String? imageEntete(ZimbElement e) {

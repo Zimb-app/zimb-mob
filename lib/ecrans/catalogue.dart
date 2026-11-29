@@ -10,6 +10,7 @@ import '../declinaisons/declinaison.dart';
 import '../donnees/depot.dart';
 import '../donnees/modeles.dart';
 import '../theme/jetons.dart';
+import '../widgets/carte_affiche.dart';
 import '../widgets/communs.dart';
 import '../widgets/mention.dart';
 import 'cartes.dart';
@@ -196,11 +197,26 @@ class _CatalogueEcranState extends State<CatalogueEcran> {
             else
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                sliver: SliverList.separated(
-                  itemCount: visibles.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 18),
-                  itemBuilder: (context, i) =>
-                      carteAffiche(context, visibles[i], ctx, option: option, facettes: f.facettes),
+                sliver: Builder(
+                  builder: (context) {
+                    // Une colonne de grandes cartes portrait ; deux colonnes de
+                    // cartes carrées pour les jeux.
+                    final colonnes = d.colonnes(MediaQuery.sizeOf(context).width);
+                    final lignes = enLignes(visibles, colonnes);
+                    return SliverList.separated(
+                      itemCount: lignes.length,
+                      separatorBuilder: (_, _) => SizedBox(height: colonnes > 1 ? 12 : 18),
+                      itemBuilder: (context, i) => colonnes == 1
+                          ? carteAffiche(context, lignes[i].first, ctx, option: option, facettes: f.facettes)
+                          : LigneCartes(
+                              colonnes: colonnes,
+                              cartes: [
+                                for (final e in lignes[i])
+                                  carteAffiche(context, e, ctx, option: option, facettes: f.facettes, compacte: true),
+                              ],
+                            ),
+                    );
+                  },
                 ),
               ),
             SliverPadding(

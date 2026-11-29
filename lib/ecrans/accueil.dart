@@ -472,16 +472,18 @@ class _SectionCategorie extends StatelessWidget {
 
     // Les nouveautés en grandes cartes portrait ; le « déjà vu » en cartes
     // compactes, en retrait.
+    final colonnes = declinaisonDe(c.id).colonnes(MediaQuery.sizeOf(context).width);
     Widget carte(Nouveaute n, {required bool vu}) {
       final e = depot.element(n.element.id) ?? n.element;
       final surtitre = [_surtitre(e, ctx), quand(n.ajouteLe, maintenant: ctx.maintenant)].join(' · ');
       final sous = c.synchronisation.parCurseur ? null : e.sousTitre;
-      return Padding(
-        padding: EdgeInsets.only(bottom: vu ? 10 : 18),
-        child: vu
-            ? carteCourte(context, e, ctx, surtitre: surtitre, sousTitre: sous, attenuee: true)
-            : carteAffiche(context, e, ctx, surtitre: surtitre, sousTitre: sous),
-      );
+      if (vu) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: carteCourte(context, e, ctx, surtitre: surtitre, sousTitre: sous, attenuee: true),
+        );
+      }
+      return carteAffiche(context, e, ctx, surtitre: surtitre, sousTitre: sous, compacte: colonnes > 1);
     }
 
     final enTete = Row(
@@ -536,8 +538,16 @@ class _SectionCategorie extends StatelessWidget {
           ),
         );
       }
-      for (final n in section.neufs) {
-        corps.add(carte(n, vu: false));
+      // Une colonne de grandes cartes, deux pour les jeux (cartes carrées).
+      for (final ligne in enLignes(section.neufs, colonnes)) {
+        corps.add(
+          Padding(
+            padding: EdgeInsets.only(bottom: colonnes > 1 ? 12 : 18),
+            child: colonnes == 1
+                ? carte(ligne.first, vu: false)
+                : LigneCartes(colonnes: colonnes, cartes: [for (final n in ligne) carte(n, vu: false)]),
+          ),
+        );
       }
       if (section.neufs.isNotEmpty && section.vus.isNotEmpty) {
         corps.add(const _Separateur('Déjà vu cette semaine'));

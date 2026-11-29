@@ -18,7 +18,7 @@ final CacheManager cacheImages = CacheManager(
 
 /// Variante grand format d'une image, quand sa source en propose une :
 /// affiches TMDB en 780 px, affiches Cinécity « medium », captures Steam
-/// 1920 × 1080, icônes du Play Store en 384 px.
+/// 1920 × 1080, icônes du Play Store en 480 px.
 String imageGrande(String url) {
   if (url.contains('image.tmdb.org/t/p/')) return url.replaceFirst(RegExp(r'/t/p/w\d+/'), '/t/p/w780/');
   if (url.contains('cinecity.nc/movie/poster/') && url.endsWith('/small')) {
@@ -26,7 +26,7 @@ String imageGrande(String url) {
   }
   if (url.contains('steamstatic.com') && url.contains('.600x338.')) return url.replaceFirst('.600x338.', '.1920x1080.');
   if (url.contains('play-lh.googleusercontent.com') && url.contains('=w256-h256')) {
-    return url.replaceFirst('=w256-h256', '=w384-h384');
+    return url.replaceFirst('=w256-h256', '=w480-h480');
   }
   return url;
 }

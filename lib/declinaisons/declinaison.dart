@@ -130,6 +130,10 @@ abstract class Declinaison {
         : PlanAffiche(image: grande, plein: false, premierPlan: grande, icone: e.type == 'jeu');
   }
 
+  /// Colonnes de grandes cartes pour une largeur d'écran : une sur un
+  /// téléphone, deux sur une tablette.
+  int colonnes(double largeur) => largeur < 700 ? 1 : 2;
+
   /// Texte d'accroche sous l'image (résumé d'une histoire).
   String? texteAffiche(ZimbElement e) => null;
 

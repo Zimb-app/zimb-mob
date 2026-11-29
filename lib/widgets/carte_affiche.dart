@@ -55,6 +55,7 @@ class CarteAffiche extends StatelessWidget {
     this.ligne,
     this.badges = const [],
     this.onTap,
+    this.compacte = false,
   });
 
   final PlanAffiche plan;
@@ -75,13 +76,21 @@ class CarteAffiche extends StatelessWidget {
   final List<Widget> badges;
   final VoidCallback? onTap;
 
+  /// Carte d'une grille à plusieurs colonnes : texte plus petit.
+  final bool compacte;
+
   static const double rayon = 22;
 
   @override
   Widget build(BuildContext context) {
     final dessous = [
       if (texte != null && texte!.isNotEmpty)
-        Text(texte!, style: Textes.corps, maxLines: 4, overflow: TextOverflow.ellipsis),
+        Text(
+          texte!,
+          style: compacte ? Textes.meta : Textes.corps,
+          maxLines: compacte ? 3 : 4,
+          overflow: TextOverflow.ellipsis,
+        ),
       ?ligne,
       if (badges.isNotEmpty)
         Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: badges),
@@ -122,15 +131,15 @@ class CarteAffiche extends StatelessWidget {
                           ),
                           if (badgesHaut.isNotEmpty)
                             Positioned(
-                              left: 14,
-                              top: 14,
-                              right: 14,
+                              left: compacte ? 10 : 14,
+                              top: compacte ? 10 : 14,
+                              right: compacte ? 10 : 14,
                               child: Wrap(spacing: 6, runSpacing: 6, children: [for (final b in badgesHaut) _Verre(b)]),
                             ),
                           Positioned(
-                            left: 18,
-                            right: 18,
-                            bottom: 18,
+                            left: compacte ? 12 : 18,
+                            right: compacte ? 12 : 18,
+                            bottom: compacte ? 12 : 18,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -148,7 +157,10 @@ class CarteAffiche extends StatelessWidget {
                                           surtitre.toUpperCase(),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: Textes.surtitre(doux).copyWith(fontSize: 11.5),
+                                          style: Textes.surtitre(doux).copyWith(
+                                            fontSize: compacte ? 10 : 11.5,
+                                            letterSpacing: compacte ? 0.5 : null,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -159,21 +171,21 @@ class CarteAffiche extends StatelessWidget {
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
                                   style: Textes.inter(
-                                    25,
+                                    compacte ? 16.5 : 25,
                                     FontWeight.w800,
                                     couleur: Colors.white,
-                                    interligne: 1.08,
-                                    lettres: -0.6,
+                                    interligne: compacte ? 1.12 : 1.08,
+                                    lettres: compacte ? -0.2 : -0.6,
                                   ),
                                 ),
                                 if (sousTitre != null && sousTitre!.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
+                                  SizedBox(height: compacte ? 3 : 6),
                                   Text(
                                     sousTitre!,
-                                    maxLines: 2,
+                                    maxLines: compacte ? 1 : 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: Textes.inter(
-                                      13.5,
+                                      compacte ? 12 : 13.5,
                                       FontWeight.w500,
                                       couleur: Colors.white.withValues(alpha: 0.82),
                                     ),
@@ -188,7 +200,9 @@ class CarteAffiche extends StatelessWidget {
                   ),
                   if (dessous.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                      padding: compacte
+                          ? const EdgeInsets.fromLTRB(12, 10, 12, 12)
+                          : const EdgeInsets.fromLTRB(16, 12, 16, 14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -314,3 +328,31 @@ class _Verre extends StatelessWidget {
     child: enfant,
   );
 }
+
+/// Cartes en lignes de [colonnes] : chaque ligne prend la hauteur de sa plus
+/// grande carte, pour que les cartes voisines s'alignent.
+class LigneCartes extends StatelessWidget {
+  const LigneCartes({super.key, required this.cartes, required this.colonnes, this.espacement = 12});
+  final List<Widget> cartes;
+  final int colonnes;
+  final double espacement;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < colonnes; i++) ...[
+          if (i > 0) SizedBox(width: espacement),
+          Expanded(child: i < cartes.length ? cartes[i] : const SizedBox.shrink()),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Découpe une liste en lignes de [colonnes] éléments.
+List<List<T>> enLignes<T>(List<T> liste, int colonnes) => [
+  for (var i = 0; i < liste.length; i += colonnes)
+    liste.sublist(i, i + colonnes > liste.length ? liste.length : i + colonnes),
+];

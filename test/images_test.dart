@@ -30,7 +30,7 @@ void main() {
     );
     expect(
       imageGrande('https://play-lh.googleusercontent.com/i=w256-h256'),
-      'https://play-lh.googleusercontent.com/i=w384-h384',
+      'https://play-lh.googleusercontent.com/i=w480-h480',
     );
     expect(imageGrande('https://cine.zimb.app/affiches/a.webp'), 'https://cine.zimb.app/affiches/a.webp');
   });

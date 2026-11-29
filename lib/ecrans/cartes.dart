@@ -30,6 +30,7 @@ Widget carteAffiche(
   String? sousTitre,
   String? option,
   Map<String, String> facettes = const {},
+  bool compacte = false,
 }) {
   final d = declinaisonDe(e.projet);
   final sur = surtitre ?? (e.complet ? d.surtitreCarte(e, ctx) : ctx.nomType(e.type));
@@ -50,11 +51,15 @@ Widget carteAffiche(
     sousTitre: sous,
     accent: ctx.categorie?.accent ?? Z.neutre,
     doux: ctx.doux,
-    badgesHaut: [if (verifie) BadgeNc(e.dispoNc, grand: true), if (e.note != null) Note(e.note!, encadree: true)],
+    badgesHaut: [
+      if (verifie) BadgeNc(e.dispoNc, grand: !compacte),
+      if (e.note != null) Note(e.note!, encadree: true),
+    ],
     texte: d.texteAffiche(e),
     ligne: e.complet ? d.ligneCarte(context, e, ctx, option: option, facettes: facettes) : null,
     badges: dessous,
     onTap: () => ouvrirFiche(context, e),
+    compacte: compacte,
   );
 }
 
