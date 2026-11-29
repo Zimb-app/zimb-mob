@@ -1,11 +1,14 @@
 // Streaming (tv.zimb.app) : sélecteur des listes, logos des plateformes sur
-// la carte, section « Où regarder » avec la vérification Netflix NC.
+// la carte, section « Où regarder » avec la vérification Netflix NC ; pour
+// les séries, nombre de saisons, sortie récente et section « Saisons ».
 
 import 'package:flutter/material.dart';
 
 import '../donnees/modeles.dart';
+import '../donnees/series.dart';
 import '../outils/dates.dart';
 import '../theme/jetons.dart';
+import '../widgets/communs.dart';
 import '../widgets/section_fiche.dart';
 import 'declinaison.dart';
 import '../widgets/images.dart';
@@ -39,7 +42,14 @@ class DeclinaisonTv extends Declinaison {
 
   @override
   String surtitreCarte(ZimbElement e, ContexteZimb ctx) =>
-      [ctx.nomType(e.type), ?annee(e.details['date_sortie'] ?? e.date)].join(' · ');
+      [ctx.nomType(e.type), ?annee(e.details['date_sortie'] ?? e.date), ?SaisonsSerie.de(e)?.libelleNombre].join(' · ');
+
+  /// Sous la carte : la sortie récente (« Nouvelle saison 4 »…).
+  @override
+  List<Widget> badgesCarte(ZimbElement e, ContexteZimb ctx) {
+    final recente = SaisonsSerie.de(e)?.recente(ctx.maintenant);
+    return [...super.badgesCarte(e, ctx), if (recente != null) Pastille(recente, fond: ctx.doux, encre: ctx.encre)];
+  }
 
   @override
   String? sousTitreCarte(ZimbElement e, ContexteZimb ctx) => null;
@@ -104,8 +114,10 @@ class DeclinaisonTv extends Declinaison {
         ? '${(e.details['listes'] as List).first}'
         : null;
     final base = super.badgesFiche(e, ctx).take(2).toList();
+    final recente = SaisonsSerie.de(e)?.recente(ctx.maintenant);
     return [
       ...base,
+      if (recente != null) _pastille(recente, ctx),
       if (rang is int)
         _pastille('Incontournable n° $rang', ctx)
       else if (premiere != null && listes != null)
@@ -119,12 +131,52 @@ class DeclinaisonTv extends Declinaison {
     child: Text(t, style: Textes.puce.copyWith(color: ctx.encre)),
   );
 
+  /// Section « Saisons » : chaque saison avec sa date et son nombre
+  /// d'épisodes (la plus récente d'abord), le dernier et le prochain épisode.
+  Widget? _sectionSaisons(ZimbElement e, ContexteZimb ctx) {
+    final s = SaisonsSerie.de(e);
+    if (s == null) return null;
+    String jour(DateTime d) => dateCourte(d, annee: true);
+    final lignes = <(String, String)>[
+      for (final x in s.saisons.reversed.take(_saisonsMax))
+        (
+          'Saison ${x.numero}',
+          [
+            x.date == null
+                ? 'date pas encore annoncée'
+                : (x.date!.isAfter(ctx.maintenant) ? 'à partir du ${jour(x.date!)}' : jour(x.date!)),
+            if (x.episodes != null && x.episodes! > 0) '${x.episodes} ${x.episodes! > 1 ? 'épisodes' : 'épisode'}',
+          ].join(' · '),
+        ),
+      if (s.saisons.length > _saisonsMax)
+        (
+          'Saisons 1 à ${s.saisons.length - _saisonsMax}',
+          s.saisons.first.date == null ? '' : 'depuis le ${jour(s.saisons.first.date!)}',
+        ),
+      if (s.saisons.isEmpty && s.lancee != null) ('Première diffusion', jour(s.lancee!)),
+      if (s.dernier != null) ('Dernier épisode', '${_majuscule(s.dernier!.libelle)} · ${jour(s.dernier!.date)}'),
+      if (s.prochain != null) ('Prochain épisode', '${_majuscule(s.prochain!.libelle)} · ${jour(s.prochain!.date)}'),
+    ].where((l) => l.$2.isNotEmpty).toList();
+    if (lignes.isEmpty) return null;
+    return SectionFiche(
+      titre: s.libelleNombre == null ? 'Saisons' : _majuscule(s.libelleNombre!),
+      droite: s.recente(ctx.maintenant),
+      enfant: LignesInfos(lignes),
+    );
+  }
+
+  static const _saisonsMax = 8;
+
+  static String _majuscule(String t) => t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
+
   @override
   List<Widget> sectionsPropres(BuildContext context, ZimbElement e, ContexteZimb ctx) {
+    final saisons = _sectionSaisons(e, ctx);
     final p = _plateformes(e);
-    if (p.isEmpty) return const [];
+    if (p.isEmpty) return [?saisons];
     final netflix = e.details['netflix'] is Map ? (e.details['netflix'] as Map) : const {};
     return [
+      ?saisons,
       SectionFiche(
         titre: 'Où regarder',
         enfant: Column(
@@ -147,7 +199,9 @@ class DeclinaisonTv extends Declinaison {
       if (d['titre_original'] is String && d['titre_original'] != e.titre)
         ('Titre original', d['titre_original'] as String),
       if (d['langue_originale'] is String) ('Langue originale', _langue(d['langue_originale'] as String)),
-      if (d['date_sortie'] is String) ('Sortie', dateLisible(d['date_sortie'] as String)),
+      if (d['date_sortie'] is String)
+        (e.type == 'serie' ? 'Première diffusion' : 'Sortie', dateLisible(d['date_sortie'] as String)),
+      if (SaisonsSerie.de(e)?.libelleNombre case final n?) ('Saisons', n),
       if (d['genres'] is List) ('Genres', (d['genres'] as List).join(', ')),
       if (d['date_ajout'] is String) ('Ajouté le', dateLisible(d['date_ajout'] as String)),
       if (d['date_avenir'] is String) ('Arrive le', dateLisible(d['date_avenir'] as String)),
