@@ -135,6 +135,8 @@ class Categorie {
     this.index,
     this.departs,
     this.seances,
+    this.aLaUne,
+    this.sujetsSemaine,
     this.fiche,
     this.element,
     this.attribution,
@@ -161,6 +163,9 @@ class Categorie {
   final String? nouveautes;
   final String? departs;
   final String? seances;
+
+  /// news : « En ce moment » (classement des dernières heures) et sujets de la semaine.
+  final String? aLaUne, sujetsSemaine;
 
   /// Modèles d'URL avec `<slug>` : fiche web et endpoint JSON d'un élément.
   final String? fiche, element;
@@ -195,6 +200,8 @@ class Categorie {
       nouveautes: _texte(j['nouveautes']),
       departs: _texte(j['departs']),
       seances: _texte(j['seances']),
+      aLaUne: _texte(j['a_la_une']),
+      sujetsSemaine: _texte(j['sujets_de_la_semaine']),
       fiche: _texte(j['fiche']),
       element: _texte(j['element']),
       attribution: attribution.isEmpty ? null : Attribution.fromJson(attribution),
@@ -390,5 +397,23 @@ class Depart {
     final date = _texte(j['date_depart']);
     if (date == null) return null;
     return Depart(titre: _texte(j['titre']) ?? 'Titre inconnu', plateforme: _texte(j['plateforme']) ?? '', date: date);
+  }
+}
+
+/// Un sujet de la semaine (news) : valeur de la facette `sujet`, portée par
+/// plusieurs histoires.
+class SujetSemaine {
+  const SujetSemaine({required this.tag, required this.histoires, required this.jours});
+  final String tag;
+  final int histoires, jours;
+
+  static SujetSemaine? fromJson(Map<String, dynamic> j) {
+    final tag = _texte(j['tag']);
+    if (tag == null) return null;
+    return SujetSemaine(
+      tag: tag,
+      histoires: j['n_threads'] is int ? j['n_threads'] as int : 0,
+      jours: j['n_days'] is int ? j['n_days'] as int : 0,
+    );
   }
 }

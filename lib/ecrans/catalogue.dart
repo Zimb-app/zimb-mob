@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../declinaisons/declinaison.dart';
+import '../declinaisons/fil_actus.dart';
 import '../donnees/depot.dart';
 import '../donnees/modeles.dart';
 import '../theme/jetons.dart';
@@ -66,6 +67,11 @@ class _CatalogueEcranState extends State<CatalogueEcran> {
     final autres = c.facettes.where((x) => !d.facettesCachees.contains(x.id));
     final facettes = [...autres.where(facetteBooleenne), ...autres.where((x) => !facetteBooleenne(x))];
     final etat = depot.etat(c.id);
+    // Actus triées par date : le fil du site (« En ce moment », puis par jour), avec les mêmes filtres.
+    final enFil = d.fil && (tri == null || tri.id == 'date');
+    final aLaUne = enFil
+        ? filtrer(depot.aLaUne[c.id] ?? const [], c, d, ctx, f, estFavori: depot.estFavori)
+        : const <ZimbElement>[];
 
     return Scaffold(
       body: RefreshIndicator(
@@ -193,6 +199,21 @@ class _CatalogueEcranState extends State<CatalogueEcran> {
                         )
                       : null,
                 ),
+              )
+            else if (enFil)
+              ...filActus(
+                context,
+                ctx: ctx,
+                aLaUne: aLaUne,
+                visibles: visibles,
+                sujets: f.texte.isEmpty ? depot.sujets[c.id] ?? const [] : const [],
+                sujetActif: f.facettes['sujet'],
+                heures: 3,
+                onSujet: (tag) => setState(() {
+                  final m = Map.of(_f.facettes);
+                  tag == null ? m.remove('sujet') : m['sujet'] = tag;
+                  _f = _f.copie(facettes: m);
+                }),
               )
             else
               SliverPadding(

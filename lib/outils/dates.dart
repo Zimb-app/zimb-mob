@@ -54,6 +54,9 @@ String fraicheur(DateTime d, {DateTime? maintenant}) {
 /// « dimanche 29 novembre à 18:20 ».
 String dateLongue(DateTime d) => DateFormat("EEEE d MMMM 'à' HH:mm", 'fr_FR').format(enNoumea(d));
 
+/// « vendredi 27 novembre ».
+String dateJour(DateTime d) => DateFormat('EEEE d MMMM', 'fr_FR').format(enNoumea(d));
+
 /// « 29 nov. » ; avec [annee] : « 29 nov. 2026 ».
 String dateCourte(DateTime d, {bool annee = false}) =>
     DateFormat(annee ? 'd MMM y' : 'd MMM', 'fr_FR').format(enNoumea(d));

@@ -13,7 +13,7 @@ et des nouveautés, modèles d'URL des fiches et mention des sources. Le contrat
 | Écran | Ce qu'il montre |
 |---|---|
 | **Accueil** | Les quatre catégories, « Ce soir au ciné », puis « Quoi de neuf » : les nouveautés de chaque catégorie depuis la dernière visite, une section « Déjà vu cette semaine », le bouton « Marquer comme vu » et « Voir les N autres de la semaine ». C'est la logique du hub web [zimb.app](https://zimb.app). |
-| **Catalogue** | Un seul gabarit pour toutes les catégories : en-tête teinté de la couleur de la catégorie, recherche dans le catalogue, sélecteur propre (listes du streaming, phases des jeux, jours du ciné, rubriques des actus), puces des facettes et tris lus dans l'index, liste de cartes. |
+| **Catalogue** | Un seul gabarit pour toutes les catégories : en-tête teinté de la couleur de la catégorie, recherche dans le catalogue, sélecteur propre (listes du streaming, phases des jeux, jours du ciné, rubriques des actus), puces des facettes et tris lus dans l'index, liste de cartes. Les actus, triées par date, s'affichent en fil comme sur news.zimb.app : « Sujets de la semaine », « En ce moment » (classement des 3 dernières heures), puis « Autres histoires » groupées par jour ; chaque carte montre la rubrique, « Nouveau » ou « Mis à jour », les médias et articles, le résumé, la dernière évolution, la durée de suivi et les sujets. |
 | **Fiche** | Un seul gabarit : photo fondue dans la page, boutons en verre (retour, favori, partager), surtitre, titre, badges, bouton d'action vers `url`, puis des sections en accordéon (Résumé, la section propre à la catégorie, bande-annonce, Infos). |
 | **Recherche** | La recherche commune `zimb_recherche` sur le streaming, les jeux et le ciné, groupée par catégorie. Les actus n'y sont pas encore : l'écran le signale. |
 | **Favoris** | Les fiches marquées d'un cœur, gardées sur le téléphone. |
@@ -59,6 +59,10 @@ publique) sont dans l'index :
    vaut `true`.
 3. Il n'y a pas de suppressions : l'application oublie les histoires dont `details.derniere_vue` a plus de
    7 jours.
+4. À chaque synchronisation, l'application relit aussi `a_la_une` (`api_v1_a_la_une`, « En ce moment », avec
+   `details.rang` et `details.nb_sources_fenetre`) et `sujets_de_la_semaine` (`week_topics`), gardés en local pour
+   l'affichage hors ligne. Les évolutions de chaque histoire sont dans `details.evolutions` ; la fiche les montre
+   dans « Fil de l'histoire ».
 
 ### Nouveautés de l'accueil
 

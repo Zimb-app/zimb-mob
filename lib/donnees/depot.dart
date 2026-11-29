@@ -55,6 +55,10 @@ class Depot extends ChangeNotifier {
   List<Depart> departs = const [];
   SeancesCine? seances;
 
+  /// news : « En ce moment » (éléments complets, avec `details.rang`) et sujets de la semaine.
+  final Map<String, List<ZimbElement>> aLaUne = {};
+  final Map<String, List<SujetSemaine>> sujets = {};
+
   /// Logo TMDB (SVG), gardé en local pour l'afficher hors ligne.
   String? logoTmdb;
 
@@ -86,6 +90,12 @@ class Depot extends ChangeNotifier {
     if (s != null) seances = _lireSeances(s);
     final d = await magasin.cache('departs:tv');
     if (d != null) departs = _lireDeparts(d);
+    for (final c in index?.categories ?? const <Categorie>[]) {
+      final u = await magasin.cache('a_la_une:${c.id}');
+      if (u != null) aLaUne[c.id] = lireALaUne(u);
+      final t = await magasin.cache('sujets:${c.id}');
+      if (t != null) sujets[c.id] = lireSujets(t);
+    }
     final cats = index?.categories ?? const <Categorie>[];
     await synchro.purgerPerimes(cats.map((c) => c.id));
     for (final c in cats) {
@@ -162,7 +172,13 @@ class Depot extends ChangeNotifier {
       etats[c.id] = etat(c.id).avec(enCours: false, erreur: 'Hors ligne : données du ${_dateLocale(c.id)}');
     }
     notifyListeners();
-    await Future.wait([_nouveautes(c), if (c.seances != null) _seances(c), if (c.departs != null) _departs(c)]);
+    await Future.wait([
+      _nouveautes(c),
+      if (c.seances != null) _seances(c),
+      if (c.departs != null) _departs(c),
+      if (c.aLaUne != null) _aLaUne(c),
+      if (c.sujetsSemaine != null) _sujets(c),
+    ]);
     notifyListeners();
   }
 
@@ -232,6 +248,26 @@ class Depot extends ChangeNotifier {
       return SeancesCine.fromJson((jsonDecode(texte) as Map).cast<String, dynamic>());
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<void> _aLaUne(Categorie c) async {
+    try {
+      final texte = jsonEncode(await api.lire(c.aLaUne!));
+      await magasin.ecrireCache('a_la_une:${c.id}', texte);
+      aLaUne[c.id] = lireALaUne(texte);
+    } on ErreurApi catch (e) {
+      debugPrint('$e');
+    }
+  }
+
+  Future<void> _sujets(Categorie c) async {
+    try {
+      final texte = await api.texte(c.sujetsSemaine!);
+      await magasin.ecrireCache('sujets:${c.id}', texte);
+      sujets[c.id] = lireSujets(texte);
+    } on ErreurApi catch (e) {
+      debugPrint('$e');
     }
   }
 
@@ -311,4 +347,30 @@ class Depot extends ChangeNotifier {
   int total(String projet) => elements(projet).length;
 
   DateTime maintenant() => _maintenant();
+}
+
+/// `api_v1_a_la_une` : les histoires du classement, dans l'ordre des rangs.
+List<ZimbElement> lireALaUne(String texte) {
+  try {
+    final j = jsonDecode(texte);
+    if (j is! Map || j['elements'] is! List) return const [];
+    return (j['elements'] as List).whereType<Map>().map((m) => ZimbElement(m.cast<String, dynamic>())).toList();
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// `week_topics` : liste de sujets.
+List<SujetSemaine> lireSujets(String texte) {
+  try {
+    final j = jsonDecode(texte);
+    if (j is! List) return const [];
+    return j
+        .whereType<Map>()
+        .map((m) => SujetSemaine.fromJson(m.cast<String, dynamic>()))
+        .whereType<SujetSemaine>()
+        .toList();
+  } catch (_) {
+    return const [];
+  }
 }

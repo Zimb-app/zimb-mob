@@ -11,6 +11,7 @@ import '../widgets/communs.dart';
 import '../widgets/section_fiche.dart';
 import '../widgets/vignette.dart';
 import 'declinaison.dart';
+import 'fil_actus.dart';
 import '../widgets/carte_affiche.dart';
 
 class DeclinaisonActus extends Declinaison {
@@ -18,6 +19,9 @@ class DeclinaisonActus extends Declinaison {
 
   @override
   String? get facetteSelecteur => 'categorie';
+
+  @override
+  bool get fil => true;
 
   @override
   String surtitreEntete(ContexteZimb ctx) => 'Presse francophone';
@@ -178,54 +182,83 @@ class DeclinaisonActus extends Declinaison {
   @override
   List<Widget> sectionsPropres(BuildContext context, ZimbElement e, ContexteZimb ctx) {
     final sources = _liste(e)..sort((a, b) => '${b['at'] ?? ''}'.compareTo('${a['at'] ?? ''}'));
-    if (sources.isEmpty) return const [];
+    final evo = evolutions(e);
     final sites = {for (final s in sources) s['domain']}.length;
     return [
-      SectionFiche(
-        titre: 'Sources',
-        droite: '$sites ${sites > 1 ? 'sites' : 'site'}',
-        enfant: Column(
-          children: [
-            for (final s in sources)
-              InkWell(
-                onTap: () => ouvrirLien(context, s['url'] as String?),
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
+      // Comme le « Fil de l'histoire » du site : les évolutions, la plus récente d'abord
+      if (evo.isNotEmpty)
+        SectionFiche(
+          titre: "Fil de l'histoire",
+          droite: '${evo.length} ${evo.length > 1 ? 'évolutions' : 'évolution'}',
+          enfant: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (quand, texte) in evo)
+                Padding(
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        width: 50,
+                        width: 86,
                         child: Text(
-                          _heure(s['at'], ctx.maintenant),
-                          style: Textes.inter(
-                            12.5,
-                            FontWeight.w600,
-                            couleur: Z.encreDouce,
-                          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                          fraicheur(quand, maintenant: ctx.maintenant),
+                          style: Textes.inter(12.5, FontWeight.w600, couleur: ctx.encre),
                         ),
                       ),
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(text: '${s['domain'] ?? ''}  ', style: Textes.inter(13.5, FontWeight.w700)),
-                              TextSpan(
-                                text: '${s['title'] ?? ''}',
-                                style: Textes.inter(13.5, FontWeight.w400, couleur: Z.encreDouce),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      Expanded(child: Text(texte, style: Textes.inter(14, FontWeight.w400, interligne: 1.4))),
                     ],
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-      ),
+      if (sources.isNotEmpty)
+        SectionFiche(
+          titre: 'Sources',
+          droite: '$sites ${sites > 1 ? 'sites' : 'site'}',
+          enfant: Column(
+            children: [
+              for (final s in sources)
+                InkWell(
+                  onTap: () => ouvrirLien(context, s['url'] as String?),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 50,
+                          child: Text(
+                            _heure(s['at'], ctx.maintenant),
+                            style: Textes.inter(
+                              12.5,
+                              FontWeight.w600,
+                              couleur: Z.encreDouce,
+                            ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: '${s['domain'] ?? ''}  ', style: Textes.inter(13.5, FontWeight.w700)),
+                                TextSpan(
+                                  text: '${s['title'] ?? ''}',
+                                  style: Textes.inter(13.5, FontWeight.w400, couleur: Z.encreDouce),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
     ];
   }
 

@@ -65,6 +65,9 @@ abstract class Declinaison {
   /// Facette promue au sélecteur propre (retirée des puces).
   String? get facetteSelecteur => null;
 
+  /// Catalogue en fil, comme news.zimb.app (« En ce moment », puis par jour), quand le tri est la date.
+  bool get fil => false;
+
   /// Facettes de l'index qui ne deviennent pas des puces (celle du sélecteur).
   Set<String> get facettesCachees => {?facetteSelecteur};
 
