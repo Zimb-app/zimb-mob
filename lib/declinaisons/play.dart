@@ -2,7 +2,6 @@
 // promos, bientôt), preuve du test sur la carte, section « Phase de test »
 // et captures sur la fiche.
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../donnees/modeles.dart';
@@ -12,6 +11,8 @@ import '../widgets/communs.dart';
 import '../widgets/section_fiche.dart';
 import '../widgets/vignette.dart';
 import 'declinaison.dart';
+import '../widgets/images.dart';
+import '../widgets/carte_affiche.dart';
 
 const _phasesTest = {'acces_anticipe', 'beta', 'alpha', 'test'};
 const _phasesSortie = {'sortie', 'nouveaute_play'};
@@ -135,6 +136,26 @@ class DeclinaisonJeux extends Declinaison {
     ];
   }
 
+  /// Android : la bannière floutée en fond et l'icône au centre. PC : la
+  /// première capture (1920 × 1080) floutée en fond et nette au centre.
+  @override
+  PlanAffiche affiche(ZimbElement e, ContexteZimb ctx) {
+    final d = e.details;
+    final captures = d['captures'] is List ? (d['captures'] as List).whereType<String>().toList() : const <String>[];
+    final banniere = d['banniere'] as String?;
+    if (d['plateforme'] == 'PC') {
+      final net = captures.isEmpty ? e.image : imageGrande(captures.first);
+      return PlanAffiche(image: net, plein: false, premierPlan: net);
+    }
+    final icone = e.image == null ? null : imageGrande(e.image!);
+    return PlanAffiche(
+      image: banniere ?? (captures.isEmpty ? icone : captures.first),
+      plein: false,
+      premierPlan: icone,
+      icone: true,
+    );
+  }
+
   @override
   String? imageEntete(ZimbElement e) {
     final d = e.details;
@@ -194,14 +215,7 @@ class DeclinaisonJeux extends Declinaison {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) => ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: CachedNetworkImage(
-                  imageUrl: captures[i],
-                  height: 180,
-                  fit: BoxFit.cover,
-                  memCacheHeight: 540,
-                  placeholder: (_, _) => Container(width: 100, color: ctx.doux),
-                  errorWidget: (_, _, _) => Container(width: 100, color: ctx.doux),
-                ),
+                child: ImageReseau(captures[i], hauteur: 180, repli: Container(width: 100, color: ctx.doux)),
               ),
             ),
           );

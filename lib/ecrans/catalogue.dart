@@ -198,9 +198,9 @@ class _CatalogueEcranState extends State<CatalogueEcran> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverList.separated(
                   itemCount: visibles.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 18),
                   itemBuilder: (context, i) =>
-                      carteCatalogue(context, visibles[i], ctx, option: option, facettes: f.facettes),
+                      carteAffiche(context, visibles[i], ctx, option: option, facettes: f.facettes),
                 ),
               ),
             SliverPadding(

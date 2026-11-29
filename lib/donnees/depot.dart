@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'cache_images.dart';
 import 'champs.dart';
 import 'cine.dart';
 import 'magasin.dart';
@@ -126,6 +127,26 @@ class Depot extends ChangeNotifier {
     final idx = index;
     if (idx == null) return;
     await Future.wait([for (final c in idx.categories) _synchroniser(c), _logoTmdb(idx)]);
+    await _purgerImages();
+  }
+
+  /// Efface du cache les images que plus aucun élément local ne référence
+  /// (sorti des catalogues, histoire oubliée, favori retiré) ; les autres
+  /// restent, pour ne rien retélécharger.
+  Future<void> _purgerImages() async {
+    final utiles = <String>{
+      for (final l in _elements.values)
+        for (final e in l) ...imagesDe(e.json),
+      for (final f in _favoris) ...imagesDe(f.$2),
+      for (final l in nouveautes.values)
+        for (final n in l ?? const <Nouveaute>[]) ...imagesDe(n.element.json),
+    };
+    try {
+      final n = await purgerImages(utiles);
+      if (n > 0) debugPrint('Images retirées du cache : $n');
+    } catch (e) {
+      debugPrint('Purge des images : $e');
+    }
   }
 
   Future<void> _synchroniser(Categorie c) async {

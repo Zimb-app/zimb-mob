@@ -11,6 +11,7 @@ import '../widgets/communs.dart';
 import '../widgets/section_fiche.dart';
 import '../widgets/vignette.dart';
 import 'declinaison.dart';
+import '../widgets/carte_affiche.dart';
 
 class DeclinaisonActus extends Declinaison {
   const DeclinaisonActus();
@@ -39,6 +40,43 @@ class DeclinaisonActus extends Declinaison {
 
   @override
   FormeVignette forme(ZimbElement e) => FormeVignette.sans;
+
+  /// Couverture typographique : le nombre de sources en très grand.
+  @override
+  PlanAffiche affiche(ZimbElement e, ContexteZimb ctx) => PlanAffiche(
+    ratio: 1,
+    couverture: Padding(
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              '${_sources(e)}',
+              style: Textes.inter(92, FontWeight.w800, couleur: ctx.encre, interligne: 0.95, lettres: -4),
+            ),
+            const SizedBox(width: 10),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _sources(e) > 1 ? 'sources' : 'source',
+                style: Textes.inter(18, FontWeight.w700, couleur: ctx.encre),
+              ),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Icon(Icons.newspaper_outlined, size: 30, color: ctx.encre.withValues(alpha: 0.6)),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  String? texteAffiche(ZimbElement e) => e.description;
 
   @override
   Widget? contenuSans(ZimbElement e, ContexteZimb ctx) => Column(

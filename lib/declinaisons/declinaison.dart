@@ -12,7 +12,9 @@ import '../donnees/magasin.dart';
 import '../donnees/modeles.dart';
 import '../outils/dates.dart';
 import '../theme/jetons.dart';
+import '../widgets/carte_affiche.dart';
 import '../widgets/communs.dart';
+import '../widgets/images.dart';
 import '../widgets/vignette.dart';
 import 'cine.dart';
 import 'news.dart';
@@ -114,6 +116,22 @@ abstract class Declinaison {
 
   String resume(ContexteZimb ctx, List<ZimbElement> visibles, String? option) =>
       '${visibles.length} ${visibles.length > 1 ? 'résultats' : 'résultat'}';
+
+  // ——— Grande carte (catalogue, nouveautés de l'accueil) ———
+
+  /// L'image de la grande carte portrait : une affiche pleine pour les films
+  /// et séries, sinon l'image floutée en fond et nette au centre.
+  PlanAffiche affiche(ZimbElement e, ContexteZimb ctx) {
+    final image = e.image;
+    if (image == null) return const PlanAffiche();
+    final grande = imageGrande(image);
+    return e.type == 'film' || e.type == 'serie'
+        ? PlanAffiche(image: grande)
+        : PlanAffiche(image: grande, plein: false, premierPlan: grande, icone: e.type == 'jeu');
+  }
+
+  /// Texte d'accroche sous l'image (résumé d'une histoire).
+  String? texteAffiche(ZimbElement e) => null;
 
   // ——— Carte ———
 

@@ -4,7 +4,6 @@
 // même endroit. La bande-annonce n'est qu'une image : YouTube ne s'ouvre
 // qu'au toucher.
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -21,6 +20,7 @@ import '../widgets/mention.dart';
 import '../widgets/section_fiche.dart';
 import '../widgets/vignette.dart';
 import 'cartes.dart';
+import '../widgets/images.dart';
 
 class FicheEcran extends StatefulWidget {
   const FicheEcran({super.key, required this.id, this.apercu});
@@ -300,13 +300,7 @@ class _EntetePhoto extends StatelessWidget {
         children: [
           degrade,
           if (image != null)
-            CachedNetworkImage(
-              imageUrl: image!,
-              fit: BoxFit.cover,
-              fadeInDuration: Durees.photo,
-              fadeInCurve: courbeDouce,
-              errorWidget: (_, _, _) => const SizedBox.shrink(),
-            )
+            ImageReseau(image!, largeur: MediaQuery.sizeOf(context).width)
           else if (sansImage != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 40),
@@ -486,11 +480,7 @@ class _Video extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CachedNetworkImage(
-                    imageUrl: vignetteYoutube(media.id),
-                    fit: BoxFit.cover,
-                    errorWidget: (_, _, _) => Container(color: Z.piste),
-                  ),
+                  ImageReseau(vignetteYoutube(media.id), largeur: 360, fond: Z.piste),
                   Center(
                     child: Container(
                       width: 56,

@@ -1,7 +1,6 @@
 // Streaming (tv.zimb.app) : sélecteur des listes, logos des plateformes sur
 // la carte, section « Où regarder » avec la vérification Netflix NC.
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../donnees/modeles.dart';
@@ -9,6 +8,8 @@ import '../outils/dates.dart';
 import '../theme/jetons.dart';
 import '../widgets/section_fiche.dart';
 import 'declinaison.dart';
+import '../widgets/images.dart';
+import '../widgets/carte_affiche.dart';
 
 class DeclinaisonTv extends Declinaison {
   const DeclinaisonTv();
@@ -78,6 +79,10 @@ class DeclinaisonTv extends Declinaison {
       ],
     );
   }
+
+  @override
+  PlanAffiche affiche(ZimbElement e, ContexteZimb ctx) =>
+      e.image == null ? const PlanAffiche() : PlanAffiche(image: imageGrande(e.image!));
 
   @override
   String? imageEntete(ZimbElement e) => e.details['fond'] as String? ?? e.image;
@@ -249,9 +254,7 @@ class _Logo extends StatelessWidget {
       width: taille,
       height: taille,
       color: Z.piste,
-      child: adresse == null
-          ? null
-          : CachedNetworkImage(imageUrl: adresse!, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox()),
+      child: adresse == null ? null : ImageReseau(adresse!, largeur: taille),
     ),
   );
 }

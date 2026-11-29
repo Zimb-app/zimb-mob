@@ -12,6 +12,8 @@ import '../theme/jetons.dart';
 import '../widgets/communs.dart';
 import '../widgets/section_fiche.dart';
 import 'declinaison.dart';
+import '../widgets/images.dart';
+import '../widgets/carte_affiche.dart';
 
 class DeclinaisonCine extends Declinaison {
   const DeclinaisonCine();
@@ -154,8 +156,19 @@ class DeclinaisonCine extends Declinaison {
     );
   }
 
+  /// L'affiche des salles en grand (Origin 600 × 800, Cinécity « medium ») :
+  /// celle du catalogue n'est qu'une vignette.
+  String? _affiche(ZimbElement e) {
+    final a = e.details['affiche'];
+    if (a is String && a.isNotEmpty) return imageGrande(a);
+    return e.image;
+  }
+
   @override
-  String? imageEntete(ZimbElement e) => e.image ?? e.details['affiche'] as String?;
+  PlanAffiche affiche(ZimbElement e, ContexteZimb ctx) => PlanAffiche(image: _affiche(e));
+
+  @override
+  String? imageEntete(ZimbElement e) => _affiche(e);
 
   @override
   String? sousTitreFiche(ZimbElement e, ContexteZimb ctx) => [

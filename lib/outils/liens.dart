@@ -18,6 +18,3 @@ Future<void> ouvrirLien(BuildContext context, String? adresse) async {
 
 /// Page YouTube d'une vidéo : ouverte seulement au toucher.
 String adresseYoutube(String id) => 'https://www.youtube.com/watch?v=$id';
-
-/// Vignette (image fixe) d'une vidéo YouTube.
-String vignetteYoutube(String id) => 'https://i.ytimg.com/vi/$id/hqdefault.jpg';

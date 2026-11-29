@@ -2,11 +2,11 @@
 // Android), bandeau (jeu PC), ou initiale sur la couleur de la catégorie
 // quand il n'y a pas d'image.
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../donnees/modeles.dart';
 import '../theme/jetons.dart';
+import 'images.dart';
 
 enum FormeVignette {
   affiche(56, 84, 10),
@@ -59,15 +59,7 @@ class Vignette extends StatelessWidget {
         color: doux,
         child: image == null || forme == FormeVignette.sans
             ? initiale
-            : CachedNetworkImage(
-                imageUrl: image,
-                fit: BoxFit.cover,
-                fadeInDuration: Durees.photo,
-                fadeInCurve: courbeDouce,
-                memCacheWidth: (l * 3).round(),
-                placeholder: (_, _) => const SizedBox.shrink(),
-                errorWidget: (_, _, _) => initiale,
-              ),
+            : ImageReseau(image, largeur: l, repli: initiale),
       ),
     );
   }

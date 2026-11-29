@@ -2,7 +2,6 @@
 // nouveautés de chaque catégorie depuis la dernière visite (logique du hub
 // zimb.app), avec « Déjà vu cette semaine » et « Marquer comme vu ».
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -15,7 +14,9 @@ import '../donnees/modeles.dart';
 import '../donnees/visites.dart';
 import '../outils/dates.dart';
 import '../theme/jetons.dart';
+import '../widgets/carte_affiche.dart';
 import '../widgets/communs.dart';
+import '../widgets/images.dart';
 import '../widgets/mention.dart';
 import 'cartes.dart';
 
@@ -309,68 +310,72 @@ class _CeSoir extends StatelessWidget {
               ),
             ),
           ),
+          // Affiches en portrait, l'heure de la prochaine séance posée dessus.
           SizedBox(
-            height: 106,
+            height: 262,
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
               scrollDirection: Axis.horizontal,
               itemCount: prochaines.length.clamp(0, 12),
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, i) {
                 final (s, e) = prochaines[i];
                 final salle = depot.seances?.cinema(s.cinema).court ?? s.cinema;
+                final affiche = declinaisonDe('cine').imageEntete(e);
                 return SizedBox(
-                  width: 186,
-                  child: Container(
-                    decoration: decorationCarte(),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(Rayons.carte),
-                        onTap: () => ouvrirFiche(context, e),
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  width: 44,
-                                  height: 66,
-                                  color: c.doux,
-                                  child: e.image == null
-                                      ? null
-                                      : CachedNetworkImage(imageUrl: e.image!, fit: BoxFit.cover, memCacheWidth: 132),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
+                  width: 136,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => ouvrirFiche(context, e),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 136,
+                          height: 136 / ratioA4,
+                          decoration: BoxDecoration(
+                            color: c.doux,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: Ombres.carte,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (affiche != null) ImageReseau(affiche, largeur: 136),
+                                Positioned(
+                                  left: 8,
+                                  bottom: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.92),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
                                       s.heure,
                                       style: Textes.inter(
-                                        20,
-                                        FontWeight.w700,
-                                        lettres: -0.4,
+                                        15,
+                                        FontWeight.w800,
+                                        lettres: -0.3,
                                       ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                                     ),
-                                    Text(
-                                      e.titre,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Textes.inter(13, FontWeight.w600),
-                                    ),
-                                    Text('$salle${s.version == null ? '' : ' · ${s.version}'}', style: Textes.petit),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 8),
+                        Text(
+                          e.titre,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Textes.inter(13.5, FontWeight.w700),
+                        ),
+                        Text('$salle${s.version == null ? '' : ' · ${s.version}'}', style: Textes.petit),
+                      ],
                     ),
                   ),
                 );
@@ -465,18 +470,17 @@ class _SectionCategorie extends StatelessWidget {
     final ctx = contexteDe(depot, c.id);
     final section = liste == null ? null : SectionNouveautes.decouper(liste, visites.estNeuf, tout: tout);
 
+    // Les nouveautés en grandes cartes portrait ; le « déjà vu » en cartes
+    // compactes, en retrait.
     Widget carte(Nouveaute n, {required bool vu}) {
       final e = depot.element(n.element.id) ?? n.element;
+      final surtitre = [_surtitre(e, ctx), quand(n.ajouteLe, maintenant: ctx.maintenant)].join(' · ');
+      final sous = c.synchronisation.parCurseur ? null : e.sousTitre;
       return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: carteCourte(
-          context,
-          e,
-          ctx,
-          surtitre: [_surtitre(e, ctx), quand(n.ajouteLe, maintenant: ctx.maintenant)].join(' · '),
-          sousTitre: c.synchronisation.parCurseur ? null : e.sousTitre,
-          attenuee: vu,
-        ),
+        padding: EdgeInsets.only(bottom: vu ? 10 : 18),
+        child: vu
+            ? carteCourte(context, e, ctx, surtitre: surtitre, sousTitre: sous, attenuee: true)
+            : carteAffiche(context, e, ctx, surtitre: surtitre, sousTitre: sous),
       );
     }
 
