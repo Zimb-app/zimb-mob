@@ -21,18 +21,17 @@ class EtatCategorie {
   final String? erreur;
   final EtatLocal local;
 
-  EtatCategorie avec({bool? enCours, String? erreur, bool effacerErreur = false, EtatLocal? local}) =>
-      EtatCategorie(
-        enCours: enCours ?? this.enCours,
-        erreur: effacerErreur ? null : (erreur ?? this.erreur),
-        local: local ?? this.local,
-      );
+  EtatCategorie avec({bool? enCours, String? erreur, bool effacerErreur = false, EtatLocal? local}) => EtatCategorie(
+    enCours: enCours ?? this.enCours,
+    erreur: effacerErreur ? null : (erreur ?? this.erreur),
+    local: local ?? this.local,
+  );
 }
 
 class Depot extends ChangeNotifier {
   Depot({required this.api, required this.magasin, required this.visites, DateTime Function()? horloge})
-      : _maintenant = horloge ?? DateTime.now,
-        synchro = Synchro(api, magasin, horloge: horloge);
+    : _maintenant = horloge ?? DateTime.now,
+      synchro = Synchro(api, magasin, horloge: horloge);
 
   final ZimbApi api;
   final Magasin magasin;
@@ -92,7 +91,9 @@ class Depot extends ChangeNotifier {
       await _rechargerProjet(c.id);
       final n = await magasin.cache('nouveautes:${c.id}');
       if (n != null) nouveautes[c.id] = _lireNouveautes(n);
-      if (c.synchronisation.parCurseur) nouveautes[c.id] = _nouveautesHistoires(c.id);
+      if (c.synchronisation.parCurseur) {
+        nouveautes[c.id] = _nouveautesHistoires(c.id);
+      }
     }
     notifyListeners();
   }
@@ -124,10 +125,7 @@ class Depot extends ChangeNotifier {
     notifyListeners();
     final idx = index;
     if (idx == null) return;
-    await Future.wait([
-      for (final c in idx.categories) _synchroniser(c),
-      _logoTmdb(idx),
-    ]);
+    await Future.wait([for (final c in idx.categories) _synchroniser(c), _logoTmdb(idx)]);
   }
 
   Future<void> _synchroniser(Categorie c) async {

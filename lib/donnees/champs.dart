@@ -46,9 +46,7 @@ Object? valeurChamp(Map<String, dynamic> json, String champ) {
 /// Même règle que `fiches.slug()` côté Python : « tv:movie-123 » → « movie-123 ».
 String slug(String id) {
   final sansPrefixe = id.contains(':') ? id.split(':').skip(1).join(':') : id;
-  final s = sansPrefixe
-      .replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '-')
-      .replaceAll(RegExp(r'^[-.]+|[-.]+$'), '');
+  final s = sansPrefixe.replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '-').replaceAll(RegExp(r'^[-.]+|[-.]+$'), '');
   return s.isEmpty ? 'element' : s;
 }
 
@@ -59,8 +57,7 @@ String? adresseFiche(ZimbElement e, Categorie? c) =>
 
 /// Endpoint JSON d'un élément : son champ `api`, sinon le modèle `element`.
 String? adresseElement(ZimbElement e, Categorie? c) =>
-    e.api ??
-    (c?.element == null ? null : c!.element!.replaceAll('<slug>', slug(e.id)));
+    e.api ?? (c?.element == null ? null : c!.element!.replaceAll('<slug>', slug(e.id)));
 
 /// Compare deux valeurs de tri (nombres, textes, dates ISO) ; les valeurs
 /// absentes vont toujours à la fin.
@@ -78,13 +75,31 @@ int comparerValeurs(Object? a, Object? b, {required bool croissant}) {
 }
 
 const _accents = {
-  'à': 'a', 'â': 'a', 'ä': 'a', 'á': 'a', 'ã': 'a',
+  'à': 'a',
+  'â': 'a',
+  'ä': 'a',
+  'á': 'a',
+  'ã': 'a',
   'ç': 'c',
-  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-  'î': 'i', 'ï': 'i', 'í': 'i',
-  'ô': 'o', 'ö': 'o', 'ó': 'o', 'õ': 'o',
-  'ù': 'u', 'û': 'u', 'ü': 'u', 'ú': 'u',
-  'ÿ': 'y', 'ñ': 'n', 'œ': 'oe', 'æ': 'ae',
+  'é': 'e',
+  'è': 'e',
+  'ê': 'e',
+  'ë': 'e',
+  'î': 'i',
+  'ï': 'i',
+  'í': 'i',
+  'ô': 'o',
+  'ö': 'o',
+  'ó': 'o',
+  'õ': 'o',
+  'ù': 'u',
+  'û': 'u',
+  'ü': 'u',
+  'ú': 'u',
+  'ÿ': 'y',
+  'ñ': 'n',
+  'œ': 'oe',
+  'æ': 'ae',
 };
 
 /// Minuscules sans accents, pour comparer et filtrer.

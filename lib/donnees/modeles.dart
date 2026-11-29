@@ -17,11 +17,9 @@ Color couleurHex(Object? hex, Color defaut) {
 
 String? _texte(Object? v) => v is String && v.isNotEmpty ? v : null;
 
-List<String> _textes(Object? v) =>
-    v is List ? v.whereType<String>().toList() : const [];
+List<String> _textes(Object? v) => v is List ? v.whereType<String>().toList() : const [];
 
-Map<String, dynamic> _objet(Object? v) =>
-    v is Map ? v.cast<String, dynamic>() : const {};
+Map<String, dynamic> _objet(Object? v) => v is Map ? v.cast<String, dynamic>() : const {};
 
 class ZimbIndex {
   ZimbIndex({
@@ -43,19 +41,17 @@ class ZimbIndex {
   final Map<String, dynamic> brut;
 
   factory ZimbIndex.fromJson(Map<String, dynamic> j) => ZimbIndex(
-        nom: _texte(j['nom']) ?? 'Zimb',
-        description: _texte(j['description']) ?? '',
-        fuseau: _texte(j['fuseau']) ?? 'Pacific/Noumea',
-        categories: (j['categories'] is List ? j['categories'] as List : [])
-            .whereType<Map>()
-            .map((c) => Categorie.fromJson(c.cast<String, dynamic>()))
-            .toList(),
-        types: _objet(j['types']).map(
-          (k, v) => MapEntry(k, TypeLibelle.fromJson(_objet(v), k)),
-        ),
-        couleurs: CouleursBase.fromJson(_objet(j['couleurs'])),
-        brut: j,
-      );
+    nom: _texte(j['nom']) ?? 'Zimb',
+    description: _texte(j['description']) ?? '',
+    fuseau: _texte(j['fuseau']) ?? 'Pacific/Noumea',
+    categories: (j['categories'] is List ? j['categories'] as List : [])
+        .whereType<Map>()
+        .map((c) => Categorie.fromJson(c.cast<String, dynamic>()))
+        .toList(),
+    types: _objet(j['types']).map((k, v) => MapEntry(k, TypeLibelle.fromJson(_objet(v), k))),
+    couleurs: CouleursBase.fromJson(_objet(j['couleurs'])),
+    brut: j,
+  );
 
   Categorie? categorie(String id) {
     for (final c in categories) {
@@ -65,8 +61,7 @@ class ZimbIndex {
   }
 
   /// Catégorie d'un élément, d'après le préfixe de son id (« tv:… »).
-  Categorie? categorieDe(String elementId) =>
-      categorie(elementId.split(':').first);
+  Categorie? categorieDe(String elementId) => categorie(elementId.split(':').first);
 
   String nomType(String type) => types[type]?.nom ?? type;
 }
@@ -102,10 +97,8 @@ class CouleursBase {
 
   factory CouleursBase.fromJson(Map<String, dynamic> j) {
     const d = CouleursBase();
-    (Color, Color) paire(Object? v, (Color, Color) defaut) => v is List &&
-            v.length == 2
-        ? (couleurHex(v[0], defaut.$1), couleurHex(v[1], defaut.$2))
-        : defaut;
+    (Color, Color) paire(Object? v, (Color, Color) defaut) =>
+        v is List && v.length == 2 ? (couleurHex(v[0], defaut.$1), couleurHex(v[1], defaut.$2)) : defaut;
     final nc = _objet(j['dispo_nc']);
     return CouleursBase(
       fond: couleurHex(j['fond'], d.fond),
@@ -204,8 +197,7 @@ class Categorie {
       seances: _texte(j['seances']),
       fiche: _texte(j['fiche']),
       element: _texte(j['element']),
-      attribution:
-          attribution.isEmpty ? null : Attribution.fromJson(attribution),
+      attribution: attribution.isEmpty ? null : Attribution.fromJson(attribution),
       brut: j,
     );
   }
@@ -221,12 +213,7 @@ class Categorie {
 }
 
 class Facette {
-  const Facette({
-    required this.id,
-    required this.nom,
-    required this.champ,
-    this.valeurs = const {},
-  });
+  const Facette({required this.id, required this.nom, required this.champ, this.valeurs = const {}});
 
   final String id;
   final String nom;
@@ -238,23 +225,17 @@ class Facette {
   final Map<String, String> valeurs;
 
   factory Facette.fromJson(Map<String, dynamic> j) => Facette(
-        id: _texte(j['id']) ?? '?',
-        nom: _texte(j['nom']) ?? _texte(j['id']) ?? '?',
-        champ: _texte(j['champ']) ?? '',
-        valeurs: _objet(j['valeurs'])
-            .map((k, v) => MapEntry(k, v is String ? v : '$v')),
-      );
+    id: _texte(j['id']) ?? '?',
+    nom: _texte(j['nom']) ?? _texte(j['id']) ?? '?',
+    champ: _texte(j['champ']) ?? '',
+    valeurs: _objet(j['valeurs']).map((k, v) => MapEntry(k, v is String ? v : '$v')),
+  );
 
   String libelle(String valeur) => valeurs[valeur] ?? valeur;
 }
 
 class Tri {
-  const Tri({
-    required this.id,
-    required this.nom,
-    required this.champ,
-    this.croissant = false,
-  });
+  const Tri({required this.id, required this.nom, required this.champ, this.croissant = false});
 
   final String id;
   final String nom;
@@ -262,11 +243,11 @@ class Tri {
   final bool croissant;
 
   factory Tri.fromJson(Map<String, dynamic> j) => Tri(
-        id: _texte(j['id']) ?? '?',
-        nom: _texte(j['nom']) ?? _texte(j['id']) ?? '?',
-        champ: _texte(j['champ']) ?? 'date',
-        croissant: j['ordre'] == 'asc',
-      );
+    id: _texte(j['id']) ?? '?',
+    nom: _texte(j['nom']) ?? _texte(j['id']) ?? '?',
+    champ: _texte(j['champ']) ?? 'date',
+    croissant: j['ordre'] == 'asc',
+  );
 }
 
 class ModeSynchro {
@@ -278,10 +259,10 @@ class ModeSynchro {
   final String? changements;
 
   factory ModeSynchro.fromJson(Map<String, dynamic> j) => ModeSynchro(
-        mode: _texte(j['mode']) ?? 'catalogue',
-        manifeste: _texte(j['manifeste']),
-        changements: _texte(j['changements']),
-      );
+    mode: _texte(j['mode']) ?? 'catalogue',
+    manifeste: _texte(j['manifeste']),
+    changements: _texte(j['changements']),
+  );
 
   bool get parManifeste => mode == 'manifeste' && manifeste != null;
   bool get parCurseur => mode == 'curseur' && changements != null;
@@ -290,12 +271,7 @@ class ModeSynchro {
 /// Mention d'une source (`attribution`). Quand [obligatoire] vaut `true`,
 /// l'application doit l'afficher (TMDB : logo et phrase exigés).
 class Attribution {
-  const Attribution({
-    required this.texte,
-    this.logo,
-    this.lien,
-    this.obligatoire = false,
-  });
+  const Attribution({required this.texte, this.logo, this.lien, this.obligatoire = false});
 
   final String texte;
   final String? logo;
@@ -303,11 +279,11 @@ class Attribution {
   final bool obligatoire;
 
   factory Attribution.fromJson(Map<String, dynamic> j) => Attribution(
-        texte: _texte(j['texte']) ?? '',
-        logo: _texte(j['logo']),
-        lien: _texte(j['lien']),
-        obligatoire: j['obligatoire'] == true,
-      );
+    texte: _texte(j['texte']) ?? '',
+    logo: _texte(j['logo']),
+    lien: _texte(j['lien']),
+    obligatoire: j['obligatoire'] == true,
+  );
 }
 
 class Media {
@@ -319,11 +295,11 @@ class Media {
   final String? langue;
 
   factory Media.fromJson(Map<String, dynamic> j) => Media(
-        type: _texte(j['type']) ?? '',
-        id: '${j['id'] ?? ''}',
-        titre: _texte(j['titre']),
-        langue: _texte(j['langue']),
-      );
+    type: _texte(j['type']) ?? '',
+    id: '${j['id'] ?? ''}',
+    titre: _texte(j['titre']),
+    langue: _texte(j['langue']),
+  );
 
   bool get youtube => type == 'youtube' && id.isNotEmpty;
 }
@@ -387,10 +363,7 @@ class Nouveaute {
     final quand = DateTime.tryParse('${j['ajoute_le'] ?? ''}');
     final e = j['element'];
     if (quand == null || e is! Map) return null;
-    return Nouveaute(
-      ajouteLe: quand,
-      element: ZimbElement(e.cast<String, dynamic>()),
-    );
+    return Nouveaute(ajouteLe: quand, element: ZimbElement(e.cast<String, dynamic>()));
   }
 }
 
@@ -407,10 +380,6 @@ class Depart {
   static Depart? fromJson(Map<String, dynamic> j) {
     final date = _texte(j['date_depart']);
     if (date == null) return null;
-    return Depart(
-      titre: _texte(j['titre']) ?? 'Titre inconnu',
-      plateforme: _texte(j['plateforme']) ?? '',
-      date: date,
-    );
+    return Depart(titre: _texte(j['titre']) ?? 'Titre inconnu', plateforme: _texte(j['plateforme']) ?? '', date: date);
   }
 }

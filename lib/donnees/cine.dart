@@ -83,7 +83,9 @@ class SeancesCine {
     if (j['seances'] is List) {
       for (final s in (j['seances'] as List).whereType<Map>()) {
         final seance = Seance.fromJson(s.cast<String, dynamic>());
-        if (seance != null) parFilm.putIfAbsent(seance.film, () => []).add(seance);
+        if (seance != null) {
+          parFilm.putIfAbsent(seance.film, () => []).add(seance);
+        }
       }
     }
     for (final l in parFilm.values) {
@@ -96,7 +98,9 @@ class SeancesCine {
   /// seances.json, ses `prochaines_seances`.
   static List<Seance> duFilm(ZimbElement e, SeancesCine? s) {
     final film = e.details['film'];
-    if (s != null && film is int && s.parFilm.containsKey(film)) return s.parFilm[film]!;
+    if (s != null && film is int && s.parFilm.containsKey(film)) {
+      return s.parFilm[film]!;
+    }
     final prochaines = e.details['prochaines_seances'];
     if (prochaines is! List) return const [];
     return [

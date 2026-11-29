@@ -73,9 +73,9 @@ void main() {
   group('visites et découpage de l’accueil (logique du hub)', () {
     final maintenant = DateTime.utc(2026, 11, 29, 8);
     Nouveaute n(int heuresAvant) => Nouveaute(
-          ajouteLe: maintenant.subtract(Duration(hours: heuresAvant)),
-          element: ZimbElement({'id': 'tv:$heuresAvant'}),
-        );
+      ajouteLe: maintenant.subtract(Duration(hours: heuresAvant)),
+      element: ZimbElement({'id': 'tv:$heuresAvant'}),
+    );
 
     test('première visite : toute la semaine est nouvelle ; la suivante part de la précédente', () async {
       final magasin = MagasinMemoire();
@@ -88,11 +88,17 @@ void main() {
       t = maintenant.add(const Duration(days: 1));
       await v.ouvrir();
       expect(v.reference, maintenant);
-      expect(v.estNeuf(Nouveaute(ajouteLe: maintenant.add(const Duration(hours: 1)), element: ZimbElement({}))), isTrue);
+      expect(
+        v.estNeuf(Nouveaute(ajouteLe: maintenant.add(const Duration(hours: 1)), element: ZimbElement({}))),
+        isTrue,
+      );
       expect(v.estNeuf(n(1)), isFalse);
 
       await v.marquerVu();
-      expect(v.estNeuf(Nouveaute(ajouteLe: maintenant.add(const Duration(hours: 2)), element: ZimbElement({}))), isFalse);
+      expect(
+        v.estNeuf(Nouveaute(ajouteLe: maintenant.add(const Duration(hours: 2)), element: ZimbElement({}))),
+        isFalse,
+      );
     });
 
     test('retour au premier plan après une heure : nouvelle visite', () async {

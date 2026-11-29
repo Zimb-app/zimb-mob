@@ -35,13 +35,11 @@ class ResultatSynchro {
   final int? revision;
 
   @override
-  String toString() =>
-      'ResultatSynchro($projet, $mode, +${ajouts.length} ~$modifs -$suppressions, r$revision)';
+  String toString() => 'ResultatSynchro($projet, $mode, +${ajouts.length} ~$modifs -$suppressions, r$revision)';
 }
 
 class Synchro {
-  Synchro(this.api, this.magasin, {DateTime Function()? horloge})
-      : _maintenant = horloge ?? DateTime.now;
+  Synchro(this.api, this.magasin, {DateTime Function()? horloge}) : _maintenant = horloge ?? DateTime.now;
 
   final ZimbApi api;
   final Magasin magasin;
@@ -88,8 +86,7 @@ class Synchro {
     final etat = await magasin.etat(c.id);
     final r = etat.revision;
     final maintenant = _maintenant();
-    final completVieux =
-        etat.completLe == null || maintenant.difference(etat.completLe!) > renouvellementComplet;
+    final completVieux = etat.completLe == null || maintenant.difference(etat.completLe!) > renouvellementComplet;
 
     if (r != null && r == m.revision && !completVieux) {
       await magasin.ecrireEtat(c.id, etat.copie(synchroLe: maintenant, maj: m.maj));
@@ -112,10 +109,7 @@ class Synchro {
           modifs += j.modifs.length;
           suppressions += j.suppressions.length;
         }
-        await magasin.ecrireEtat(
-          c.id,
-          etat.copie(revision: m.revision, maj: m.maj, synchroLe: maintenant),
-        );
+        await magasin.ecrireEtat(c.id, etat.copie(revision: m.revision, maj: m.maj, synchroLe: maintenant));
         return ResultatSynchro(
           projet: c.id,
           mode: ModeResultat.journaux,
@@ -138,12 +132,7 @@ class Synchro {
     final maintenant = _maintenant();
     await magasin.ecrireEtat(
       c.id,
-      EtatLocal(
-        revision: revision ?? m?.revision,
-        maj: m?.maj,
-        synchroLe: maintenant,
-        completLe: maintenant,
-      ),
+      EtatLocal(revision: revision ?? m?.revision, maj: m?.maj, synchroLe: maintenant, completLe: maintenant),
     );
     final ids = elements.map((e) => '${e['id']}').toSet();
     return ResultatSynchro(
@@ -160,8 +149,8 @@ class Synchro {
     final maintenant = _maintenant();
     var depuis = etat.curseur?['depuis'] as String?;
     var apresId = etat.curseur?['apres_id'] as int?;
-    final curseurVieux = depuis == null ||
-        maintenant.difference(DateTime.tryParse(depuis) ?? DateTime(2000)) > oubliHistoires;
+    final curseurVieux =
+        depuis == null || maintenant.difference(DateTime.tryParse(depuis) ?? DateTime(2000)) > oubliHistoires;
 
     final ajouts = <String>[];
     final connus = {for (final e in await magasin.elements(c.id)) '${e['id']}'};
@@ -215,11 +204,6 @@ class Synchro {
         curseur: depuis == null ? null : {'depuis': depuis, 'apres_id': apresId},
       ),
     );
-    return ResultatSynchro(
-      projet: c.id,
-      mode: ModeResultat.curseur,
-      ajouts: ajouts,
-      suppressions: oublies.length,
-    );
+    return ResultatSynchro(projet: c.id, mode: ModeResultat.curseur, ajouts: ajouts, suppressions: oublies.length);
   }
 }

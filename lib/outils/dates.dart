@@ -45,13 +45,14 @@ String fraicheur(DateTime d, {DateTime? maintenant}) {
     final h = minutes ~/ 60, r = minutes % 60;
     return r >= 5 && h < 6 ? 'il y a $h h ${r.toString().padLeft(2, '0')}' : 'il y a $h h';
   }
-  if (jourNoumea(d) == jourNoumea(m.subtract(const Duration(days: 1)))) return 'hier';
+  if (jourNoumea(d) == jourNoumea(m.subtract(const Duration(days: 1)))) {
+    return 'hier';
+  }
   return 'le ${DateFormat('d MMM', 'fr_FR').format(enNoumea(d))}';
 }
 
 /// « dimanche 29 novembre à 18:20 ».
-String dateLongue(DateTime d) =>
-    DateFormat("EEEE d MMMM 'à' HH:mm", 'fr_FR').format(enNoumea(d));
+String dateLongue(DateTime d) => DateFormat("EEEE d MMMM 'à' HH:mm", 'fr_FR').format(enNoumea(d));
 
 /// « 29 nov. » ; avec [annee] : « 29 nov. 2026 ».
 String dateCourte(DateTime d, {bool annee = false}) =>
@@ -76,5 +77,4 @@ String duree(int minutes) {
 
 /// Nombre à la française : 19 201, 9,0.
 String nombre(num n, {int decimales = 0}) =>
-    NumberFormat.decimalPatternDigits(locale: 'fr_FR', decimalDigits: decimales)
-        .format(n);
+    NumberFormat.decimalPatternDigits(locale: 'fr_FR', decimalDigits: decimales).format(n);

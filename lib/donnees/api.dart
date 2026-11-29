@@ -53,8 +53,7 @@ class Manifeste {
     }
     return Manifeste(
       revision: j['revision'] is int ? j['revision'] as int : 0,
-      rattrapableDepuis:
-          j['rattrapable_depuis'] is int ? j['rattrapable_depuis'] as int : 1 << 30,
+      rattrapableDepuis: j['rattrapable_depuis'] is int ? j['rattrapable_depuis'] as int : 1 << 30,
       catalogue: cat is Map && cat['url'] is String
           ? cat['url'] as String
           : adresse.replaceFirst('manifeste.json', 'catalogue.json'),
@@ -67,8 +66,7 @@ class Manifeste {
   /// Adresse du journal `n` : celle du manifeste, sinon `journal/<n>.json` à
   /// côté du manifeste.
   String adresseJournal(int n, String adresseManifeste) =>
-      journal[n] ??
-      adresseManifeste.replaceFirst(RegExp(r'manifeste\.json$'), 'journal/$n.json');
+      journal[n] ?? adresseManifeste.replaceFirst(RegExp(r'manifeste\.json$'), 'journal/$n.json');
 }
 
 class Journal {
@@ -78,15 +76,12 @@ class Journal {
   final List<String> suppressions;
 
   factory Journal.fromJson(Map<String, dynamic> j) {
-    List<Map<String, dynamic>> elements(Object? v) => v is List
-        ? v.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList()
-        : [];
+    List<Map<String, dynamic>> elements(Object? v) =>
+        v is List ? v.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList() : [];
     return Journal(
       ajouts: elements(j['ajouts']),
       modifs: elements(j['modifs']),
-      suppressions: j['suppressions'] is List
-          ? (j['suppressions'] as List).map((x) => '$x').toList()
-          : [],
+      suppressions: j['suppressions'] is List ? (j['suppressions'] as List).map((x) => '$x').toList() : [],
     );
   }
 }
@@ -100,8 +95,7 @@ class Changements {
 }
 
 class ZimbApi {
-  ZimbApi({http.Client? client, this.delai = const Duration(seconds: 25)})
-      : _client = client ?? http.Client();
+  ZimbApi({http.Client? client, this.delai = const Duration(seconds: 25)}) : _client = client ?? http.Client();
 
   final http.Client _client;
   final Duration delai;
@@ -110,10 +104,9 @@ class ZimbApi {
     final uri = Uri.parse(adresse);
     final http.Response r;
     try {
-      r = await _client.get(uri, headers: {
-        'Accept': 'application/json',
-        if (fraiche) 'Cache-Control': 'no-cache',
-      }).timeout(delai);
+      r = await _client
+          .get(uri, headers: {'Accept': 'application/json', if (fraiche) 'Cache-Control': 'no-cache'})
+          .timeout(delai);
     } catch (e) {
       throw ErreurApi(adresse, 'réseau : $e');
     }
@@ -136,8 +129,7 @@ class ZimbApi {
 
   Future<ZimbIndex> index() async => ZimbIndex.fromJson(await _objet(adresseIndex));
 
-  Future<Manifeste> manifeste(String adresse) async =>
-      Manifeste.fromJson(await _objet(adresse), adresse);
+  Future<Manifeste> manifeste(String adresse) async => Manifeste.fromJson(await _objet(adresse), adresse);
 
   Future<Journal> journal(String adresse) async => Journal.fromJson(await _objet(adresse));
 
@@ -178,11 +170,7 @@ class ZimbApi {
       r = await _client
           .post(
             Uri.parse(adresse),
-            headers: {
-              'apikey': clePublique,
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
+            headers: {'apikey': clePublique, 'Content-Type': 'application/json', 'Accept': 'application/json'},
             body: jsonEncode({'q': q, 'projets': ?projets, 'lim': lim}),
           )
           .timeout(delai);

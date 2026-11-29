@@ -6,13 +6,7 @@ import 'dart:convert';
 
 /// État de synchronisation d'une catégorie.
 class EtatLocal {
-  const EtatLocal({
-    this.revision,
-    this.maj,
-    this.synchroLe,
-    this.completLe,
-    this.curseur,
-  });
+  const EtatLocal({this.revision, this.maj, this.synchroLe, this.completLe, this.curseur});
 
   /// Révision du catalogue local (mode manifeste).
   final int? revision;
@@ -35,30 +29,29 @@ class EtatLocal {
     DateTime? synchroLe,
     DateTime? completLe,
     Map<String, dynamic>? curseur,
-  }) =>
-      EtatLocal(
-        revision: revision ?? this.revision,
-        maj: maj ?? this.maj,
-        synchroLe: synchroLe ?? this.synchroLe,
-        completLe: completLe ?? this.completLe,
-        curseur: curseur ?? this.curseur,
-      );
+  }) => EtatLocal(
+    revision: revision ?? this.revision,
+    maj: maj ?? this.maj,
+    synchroLe: synchroLe ?? this.synchroLe,
+    completLe: completLe ?? this.completLe,
+    curseur: curseur ?? this.curseur,
+  );
 
   Map<String, dynamic> toJson() => {
-        'revision': revision,
-        'maj': maj,
-        'synchro_le': synchroLe?.toIso8601String(),
-        'complet_le': completLe?.toIso8601String(),
-        'curseur': curseur,
-      };
+    'revision': revision,
+    'maj': maj,
+    'synchro_le': synchroLe?.toIso8601String(),
+    'complet_le': completLe?.toIso8601String(),
+    'curseur': curseur,
+  };
 
   factory EtatLocal.fromJson(Map<String, dynamic> j) => EtatLocal(
-        revision: j['revision'] is int ? j['revision'] as int : null,
-        maj: j['maj'] is String ? j['maj'] as String : null,
-        synchroLe: DateTime.tryParse('${j['synchro_le'] ?? ''}'),
-        completLe: DateTime.tryParse('${j['complet_le'] ?? ''}'),
-        curseur: j['curseur'] is Map ? (j['curseur'] as Map).cast<String, dynamic>() : null,
-      );
+    revision: j['revision'] is int ? j['revision'] as int : null,
+    maj: j['maj'] is String ? j['maj'] as String : null,
+    synchroLe: DateTime.tryParse('${j['synchro_le'] ?? ''}'),
+    completLe: DateTime.tryParse('${j['complet_le'] ?? ''}'),
+    curseur: j['curseur'] is Map ? (j['curseur'] as Map).cast<String, dynamic>() : null,
+  );
 }
 
 abstract class Magasin {

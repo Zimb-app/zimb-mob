@@ -11,11 +11,11 @@ import 'package:zimb/donnees/synchro.dart';
 const base = 'https://tv.zimb.app/api/v1';
 
 Categorie categorieTv() => Categorie.fromJson({
-      'id': 'tv',
-      'nom': 'Streaming',
-      'catalogue': '$base/catalogue.json',
-      'synchronisation': {'mode': 'manifeste', 'manifeste': '$base/manifeste.json'},
-    });
+  'id': 'tv',
+  'nom': 'Streaming',
+  'catalogue': '$base/catalogue.json',
+  'synchronisation': {'mode': 'manifeste', 'manifeste': '$base/manifeste.json'},
+});
 
 Map<String, dynamic> el(String id, [String titre = 'x']) => {'id': id, 'type': 'film', 'titre': titre};
 
@@ -25,12 +25,12 @@ class Serveur {
   final List<String> lues = [];
 
   http.Client get client => MockClient((r) async {
-        final cle = r.url.replace(queryParameters: {}).toString().replaceAll('?', '');
-        lues.add(r.url.toString());
-        final rep = reponses[cle];
-        if (rep == null) return http.Response('absent', 404);
-        return http.Response.bytes(utf8.encode(jsonEncode(rep)), 200);
-      });
+    final cle = r.url.replace(queryParameters: {}).toString().replaceAll('?', '');
+    lues.add(r.url.toString());
+    final rep = reponses[cle];
+    if (rep == null) return http.Response('absent', 404);
+    return http.Response.bytes(utf8.encode(jsonEncode(rep)), 200);
+  });
 }
 
 void main() {
@@ -146,17 +146,17 @@ void main() {
   group('news (curseur)', () {
     const rpc = 'https://exemple.supabase.co/rest/v1/rpc';
     Categorie news() => Categorie.fromJson({
-          'id': 'news',
-          'nom': 'Actus',
-          'catalogue': '$rpc/api_v1_catalogue?lim=50&apikey=cle',
-          'synchronisation': {'mode': 'curseur', 'changements': '$rpc/api_v1_changements?lim=100&apikey=cle'},
-        });
+      'id': 'news',
+      'nom': 'Actus',
+      'catalogue': '$rpc/api_v1_catalogue?lim=50&apikey=cle',
+      'synchronisation': {'mode': 'curseur', 'changements': '$rpc/api_v1_changements?lim=100&apikey=cle'},
+    });
     Map<String, dynamic> histoire(String id, DateTime vue) => {
-          'id': id,
-          'type': 'histoire',
-          'titre': id,
-          'details': {'derniere_vue': vue.toIso8601String(), 'premiere_vue': vue.toIso8601String()},
-        };
+      'id': id,
+      'type': 'histoire',
+      'titre': id,
+      'details': {'derniere_vue': vue.toIso8601String(), 'premiere_vue': vue.toIso8601String()},
+    };
 
     test('premier lancement, pages suivies, curseur gardé, vieilles histoires oubliées', () async {
       var page = 0;

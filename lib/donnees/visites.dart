@@ -63,12 +63,7 @@ class Visites extends ChangeNotifier {
 /// nouveautés (6 au plus), puis « Déjà vu cette semaine » pour compléter, et
 /// le nombre restant pour « Voir les N autres de la semaine ».
 class SectionNouveautes {
-  const SectionNouveautes({
-    required this.neufs,
-    required this.vus,
-    required this.nbNeufs,
-    required this.reste,
-  });
+  const SectionNouveautes({required this.neufs, required this.vus, required this.nbNeufs, required this.reste});
 
   final List<Nouveaute> neufs;
   final List<Nouveaute> vus;
@@ -77,11 +72,7 @@ class SectionNouveautes {
 
   static const int montrer = 6;
 
-  factory SectionNouveautes.decouper(
-    List<Nouveaute> liste,
-    bool Function(Nouveaute) estNeuf, {
-    bool tout = false,
-  }) {
+  factory SectionNouveautes.decouper(List<Nouveaute> liste, bool Function(Nouveaute) estNeuf, {bool tout = false}) {
     final neufs = liste.where(estNeuf).toList();
     final vus = liste.where((x) => !estNeuf(x)).toList();
     final voirNeufs = tout ? neufs : neufs.take(montrer).toList();
