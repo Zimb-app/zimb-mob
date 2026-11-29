@@ -259,100 +259,106 @@ class CarteHistoire extends StatelessWidget {
     final evo = evolutions(e);
     final tags = (d['tags'] is List ? (d['tags'] as List).whereType<String>() : const <String>[]).toList();
 
-    return Material(
-      color: Z.surface,
-      borderRadius: BorderRadius.circular(Rayons.carte),
-      child: InkWell(
-        onTap: () => ouvrirFiche(context, e),
+    // Fond et ombre sur le même conteneur : une ombre sous un fond transparent griserait la carte
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Z.surface,
         borderRadius: BorderRadius.circular(Rayons.carte),
-        child: Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Rayons.carte), boxShadow: Ombres.carte),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (rang != null) ...[
-                SizedBox(
-                  width: 30,
-                  child: Text('$rang', style: Textes.inter(26, FontWeight.w800, couleur: ctx.encre, interligne: 1)),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (d['categorie'] is String)
-                          Pastille(majuscule(d['categorie'] as String), fond: ctx.doux, encre: ctx.encre),
-                        if (badge != null)
-                          Pastille(
-                            badge,
-                            fond: badge == 'Nouveau' ? ctx.encre : const Color(0xFFFFF4E5),
-                            encre: badge == 'Nouveau' ? Colors.white : const Color(0xFF9A4A00),
-                          ),
-                        Text('$medias · ${_pluriel(articles, 'article')}', style: Textes.petit),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(e.titre, style: Textes.inter(rang != null ? 17 : 16, FontWeight.w800, interligne: 1.22)),
-                    if ((e.description ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        e.description!,
-                        style: Textes.inter(14, FontWeight.w400, couleur: Z.encreDouce, interligne: 1.42),
-                      ),
-                    ],
-                    if (evo.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                        decoration: BoxDecoration(
-                          color: ctx.doux.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border(left: BorderSide(color: ctx.encre, width: 3)),
-                        ),
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Dernière évolution · ${fraicheur(evo.first.$1, maintenant: maintenant)}  ',
-                                style: Textes.inter(12, FontWeight.w700, couleur: ctx.encre),
-                              ),
-                              TextSpan(
-                                text: evo.first.$2,
-                                style: Textes.inter(13.5, FontWeight.w400, interligne: 1.38),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (depuis != null || tags.isNotEmpty) ...[
-                      const SizedBox(height: 10),
+        boxShadow: Ombres.carte,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => ouvrirFiche(context, e),
+          borderRadius: BorderRadius.circular(Rayons.carte),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (rang != null) ...[
+                  SizedBox(
+                    width: 30,
+                    child: Text('$rang', style: Textes.inter(26, FontWeight.w800, couleur: ctx.encre, interligne: 1)),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (depuis != null) Text(depuis, style: Textes.petit),
-                          for (final t in tags.take(3))
-                            GestureDetector(
-                              onTap: onSujet == null ? null : () => onSujet!(t),
-                              child: Pastille(t, bord: Z.trait12, fond: Colors.transparent),
+                          if (d['categorie'] is String)
+                            Pastille(majuscule(d['categorie'] as String), fond: ctx.doux, encre: ctx.encre),
+                          if (badge != null)
+                            Pastille(
+                              badge,
+                              fond: badge == 'Nouveau' ? ctx.encre : const Color(0xFFFFF4E5),
+                              encre: badge == 'Nouveau' ? Colors.white : const Color(0xFF9A4A00),
                             ),
+                          Text('$medias · ${_pluriel(articles, 'article')}', style: Textes.petit),
                         ],
                       ),
+                      const SizedBox(height: 8),
+                      Text(e.titre, style: Textes.inter(rang != null ? 17 : 16, FontWeight.w800, interligne: 1.22)),
+                      if ((e.description ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          e.description!,
+                          style: Textes.inter(14, FontWeight.w400, couleur: Z.encreDouce, interligne: 1.42),
+                        ),
+                      ],
+                      if (evo.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                          decoration: BoxDecoration(
+                            color: ctx.doux.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border(left: BorderSide(color: ctx.encre, width: 3)),
+                          ),
+                          child: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: 'Dernière évolution · ${fraicheur(evo.first.$1, maintenant: maintenant)}  ',
+                                  style: Textes.inter(12, FontWeight.w700, couleur: ctx.encre),
+                                ),
+                                TextSpan(
+                                  text: evo.first.$2,
+                                  style: Textes.inter(13.5, FontWeight.w400, interligne: 1.38),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (depuis != null || tags.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (depuis != null) Text(depuis, style: Textes.petit),
+                            for (final t in tags.take(3))
+                              GestureDetector(
+                                onTap: onSujet == null ? null : () => onSujet!(t),
+                                child: Pastille(t, bord: Z.trait12, fond: Colors.transparent),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
