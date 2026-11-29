@@ -50,7 +50,9 @@ class Vignette extends StatelessWidget {
             style: Textes.inter(22 * echelle, FontWeight.w800, couleur: encre),
           ),
     );
-    final image = element.image;
+    // Vignette carrée : la version légère (WebP 480 × 480) quand elle existe,
+    // plus légère que l'icône PNG d'origine.
+    final image = (forme == FormeVignette.carree ? element.images['carre'] : null) ?? element.image;
     return ClipRRect(
       borderRadius: rayon,
       child: Container(

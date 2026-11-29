@@ -18,7 +18,9 @@ final CacheManager cacheImages = CacheManager(
 
 /// Variante grand format d'une image, quand sa source en propose une :
 /// affiches TMDB en 780 px, affiches Cinécity « medium », captures Steam
-/// 1920 × 1080, icônes du Play Store en 480 px.
+/// 1920 × 1080, icônes du Play Store en 480 px. Repli pour les éléments sans
+/// versions légères (`ZimbElement.images`, hébergées par zimb, déjà à la
+/// bonne taille : elles passent telles quelles).
 String imageGrande(String url) {
   if (url.contains('image.tmdb.org/t/p/')) return url.replaceFirst(RegExp(r'/t/p/w\d+/'), '/t/p/w780/');
   if (url.contains('cinecity.nc/movie/poster/') && url.endsWith('/small')) {

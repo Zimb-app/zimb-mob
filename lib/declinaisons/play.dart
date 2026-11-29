@@ -139,6 +139,10 @@ class DeclinaisonJeux extends Declinaison {
   /// Cartes carrées : l'icône du jeu quand il en a une.
   @override
   PlanAffiche affiche(ZimbElement e, ContexteZimb ctx) {
+    // La version légère (WebP 480 × 480) préparée par le relevé : icône du
+    // jeu Android, capture du jeu PC déjà recadrée au carré.
+    final carre = e.images['carre'];
+    if (carre != null) return PlanAffiche(image: carre, ratio: 1);
     final d = e.details;
     final captures = d['captures'] is List ? (d['captures'] as List).whereType<String>().toList() : const <String>[];
     // L'icône du jeu, carrée, en pleine carte ; les jeux PC (Steam) n'en ont
@@ -155,6 +159,8 @@ class DeclinaisonJeux extends Declinaison {
   @override
   String? imageEntete(ZimbElement e) {
     final d = e.details;
+    final paysage = e.images['paysage'];
+    if (paysage != null) return paysage;
     if (d['banniere'] is String) return d['banniere'] as String;
     if (d['captures'] is List && (d['captures'] as List).isNotEmpty) {
       return '${(d['captures'] as List).first}';

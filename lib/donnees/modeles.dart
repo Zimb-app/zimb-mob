@@ -336,6 +336,15 @@ class ZimbElement {
   double? get note => json['note'] is num ? (json['note'] as num).toDouble() : null;
   Map<String, dynamic> get details => _objet(json['details']);
 
+  /// Versions légères (WebP) des images, hébergées par zimb
+  /// (`details.images` : `carre` 480 × 480, `portrait` 600 px de large,
+  /// `paysage` 1024 px de large) ; vide quand l'élément n'en a pas. À
+  /// préférer aux images d'origine, bien plus lourdes.
+  Map<String, String> get images => {
+    for (final i in _objet(details['images']).entries)
+      if (i.value is String && (i.value as String).startsWith('http')) i.key: i.value as String,
+  };
+
   List<Media> get medias => (json['medias'] is List ? json['medias'] as List : [])
       .whereType<Map>()
       .map((m) => Media.fromJson(m.cast<String, dynamic>()))

@@ -68,6 +68,15 @@ Comme sur le hub web : `nouveautes.json` de chaque catégorie (arrivées des 7 d
 la visite en cours devient la référence de la prochaine fois, et « Marquer comme vu » la place à maintenant.
 Un retour dans l'appli après plus d'une heure en arrière-plan compte comme une nouvelle visite.
 
+### Images
+
+Jeux et ciné : l'appli prend d'abord les versions légères (WebP) que les relevés hébergent dans le bucket
+`images` de la base zimb (`details.images` : `carre` 480 × 480, `portrait` 600 px, `paysage` 1024 px, voir le
+README d'api.zimb.app), soit 20 à 90 Ko au lieu de 350 Ko à 1 Mo. Sans elles, elle garde les images d'origine
+en grand format (`imageGrande()`). Les affiches TMDB restent sur le CDN de TMDB. Le cache d'images n'a pas de
+limite de nombre : une image n'est retirée que lorsque plus aucun élément local ne la référence, ou après six
+mois sans affichage. L'adresse d'une version légère ne change (`?v=`) que si l'image change.
+
 Le code est dans `lib/donnees/` : `api.dart` (client HTTP), `synchro.dart` (les deux modes),
 `magasin_sqlite.dart` (base locale), `visites.dart` (dernière visite et découpage de l'accueil), `depot.dart`
 (état de l'appli).

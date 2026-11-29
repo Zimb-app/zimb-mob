@@ -156,9 +156,12 @@ class DeclinaisonCine extends Declinaison {
     );
   }
 
-  /// L'affiche des salles en grand (Origin 600 × 800, Cinécity « medium ») :
-  /// celle du catalogue n'est qu'une vignette.
+  /// L'affiche en grand : la version légère du relevé (WebP 600 px), sinon
+  /// celle des salles (Origin 600 × 800, Cinécity « medium ») ; celle du
+  /// catalogue n'est qu'une vignette.
   String? _affiche(ZimbElement e) {
+    final portrait = e.images['portrait'];
+    if (portrait != null) return portrait;
     final a = e.details['affiche'];
     if (a is String && a.isNotEmpty) return imageGrande(a);
     return e.image;
