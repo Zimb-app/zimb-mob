@@ -150,6 +150,10 @@ void main() {
       400,
       scrollable: find.byType(Scrollable).first,
     );
+    // Le titre du jour suit « Autres histoires », parfois juste sous le bord
+    // de l'écran (l'échelle typographique de DESIGN.md est plus grande).
+    await tester.ensureVisible(find.text("Aujourd'hui", skipOffstage: false));
+    await tester.pump();
     expect(find.text("Aujourd'hui"), findsOneWidget);
     expect(find.textContaining('Dernière évolution'), findsWidgets);
     expect(tester.takeException(), isNull);

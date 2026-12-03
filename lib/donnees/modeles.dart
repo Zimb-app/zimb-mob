@@ -75,44 +75,147 @@ class TypeLibelle {
       TypeLibelle(_texte(j['nom']) ?? id, _texte(j['pluriel']) ?? id);
 }
 
-/// Couleurs communes de l'index (`couleurs`). Les valeurs par défaut sont
-/// celles des maquettes, pour un premier lancement hors ligne.
-class CouleursBase {
-  const CouleursBase({
-    this.fond = const Color(0xFFFAF7F1),
-    this.surface = const Color(0xFFFFFFFF),
-    this.piste = const Color(0xFFF1F6F9),
-    this.encre = const Color(0xFF12313F),
-    this.encreDouce = const Color(0xFF5B7280),
-    this.lagon = const Color(0xFF20B2AA),
-    this.dispoOui = const (Color(0xFF0E7C76), Color(0xFFDDF3F1)),
-    this.dispoNon = const (Color(0xFFB42318), Color(0xFFFDECEC)),
-    this.dispoInconnu = const (Color(0xFF5B7280), Color(0xFFF1F6F9)),
+/// Mode de couleur courant, posé par l'application d'après le thème (clair
+/// ou sombre, selon le système). Les couleurs de base et de catégorie s'y
+/// résolvent : un écran n'a pas à connaître le mode.
+abstract final class Teinte {
+  static bool sombre = false;
+
+  /// Couleurs de l'index (`couleurs`), ou celles de DESIGN.md par défaut.
+  static CouleursBase base = const CouleursBase();
+
+  static Palette get palette => sombre ? base.sombre : base.clair;
+}
+
+/// Une palette « papier et encre » (DESIGN.md, « Colors ») pour un mode.
+class Palette {
+  const Palette({
+    required this.papier,
+    required this.encre,
+    required this.gris,
+    required this.filet,
+    required this.vignette,
+    required this.dispo,
+    required this.absent,
+    required this.aVerifier,
+    required this.fondDispo,
+    required this.fondAbsent,
+    required this.fondAVerifier,
   });
 
-  final Color fond, surface, piste, encre, encreDouce, lagon;
+  /// Fond de toutes les pages ; texte, titres, filets de rubrique, boutons.
+  final Color papier, encre;
 
-  /// (texte, fond) des badges de disponibilité NC.
-  final (Color, Color) dispoOui, dispoNon, dispoInconnu;
+  /// Gris note (métadonnées, compteurs), filet entre deux éléments, place
+  /// d'une image absente.
+  final Color gris, filet, vignette;
 
-  factory CouleursBase.fromJson(Map<String, dynamic> j) {
-    const d = CouleursBase();
-    (Color, Color) paire(Object? v, (Color, Color) defaut) =>
-        v is List && v.length == 2 ? (couleurHex(v[0], defaut.$1), couleurHex(v[1], defaut.$2)) : defaut;
+  /// États de disponibilité en Nouvelle-Calédonie, réservés à cet usage.
+  final Color dispo, absent, aVerifier;
+
+  /// Fonds pâles des états (anciens badges ; DESIGN.md n'en met plus).
+  final Color fondDispo, fondAbsent, fondAVerifier;
+
+  static const Palette clairParDefaut = Palette(
+    papier: Color(0xFFFFFCF0),
+    encre: Color(0xFF100F0F),
+    gris: Color(0xFF6F6E69),
+    filet: Color(0xFFE6E4D9),
+    vignette: Color(0xFFF2F0E5),
+    dispo: Color(0xFF536907),
+    absent: Color(0xFFAF3029),
+    aVerifier: Color(0xFF8E6B01),
+    fondDispo: Color(0xFFEDEECF),
+    fondAbsent: Color(0xFFFFE1D5),
+    fondAVerifier: Color(0xFFFAEEC6),
+  );
+
+  static const Palette sombreParDefaut = Palette(
+    papier: Color(0xFF100F0F),
+    encre: Color(0xFFE6E4D9),
+    gris: Color(0xFF9F9D96),
+    filet: Color(0xFF343331),
+    vignette: Color(0xFF1C1B1A),
+    dispo: Color(0xFF879A39),
+    absent: Color(0xFFE8705F),
+    aVerifier: Color(0xFFD0A215),
+    fondDispo: Color(0xFF1A1E0C),
+    fondAbsent: Color(0xFF261312),
+    fondAVerifier: Color(0xFF241E08),
+  );
+
+  factory Palette.fromJson(Map<String, dynamic> j, Palette d) {
     final nc = _objet(j['dispo_nc']);
-    return CouleursBase(
-      fond: couleurHex(j['fond'], d.fond),
-      surface: couleurHex(j['surface'], d.surface),
-      piste: couleurHex(j['piste'], d.piste),
+    Color texte(Object? v, Color defaut) => v is List && v.isNotEmpty ? couleurHex(v[0], defaut) : defaut;
+    Color fond(Object? v, Color defaut) => v is List && v.length > 1 ? couleurHex(v[1], defaut) : defaut;
+    return Palette(
+      papier: couleurHex(j['fond'], d.papier),
       encre: couleurHex(j['encre'], d.encre),
-      encreDouce: couleurHex(j['encre_douce'], d.encreDouce),
-      lagon: couleurHex(j['lagon'], d.lagon),
-      dispoOui: paire(nc['oui'], d.dispoOui),
-      dispoNon: paire(nc['non'], d.dispoNon),
-      dispoInconnu: paire(nc['inconnu'], d.dispoInconnu),
+      gris: couleurHex(j['encre_douce'], d.gris),
+      filet: couleurHex(j['filet'], d.filet),
+      vignette: couleurHex(j['piste'], d.vignette),
+      dispo: texte(nc['oui'], d.dispo),
+      absent: texte(nc['non'], d.absent),
+      aVerifier: texte(nc['inconnu'], d.aVerifier),
+      fondDispo: fond(nc['oui'], d.fondDispo),
+      fondAbsent: fond(nc['non'], d.fondAbsent),
+      fondAVerifier: fond(nc['inconnu'], d.fondAVerifier),
     );
   }
 }
+
+/// Couleurs communes de l'index (`couleurs`, et `couleurs.sombre` pour le
+/// mode sombre). Les valeurs par défaut sont celles de DESIGN.md.
+///
+/// Un index sans `couleurs.sombre` est antérieur à DESIGN.md (sable, encre
+/// océan) : ses couleurs sont ignorées et celles de DESIGN.md s'appliquent,
+/// pour que l'appli garde la même identité.
+class CouleursBase {
+  const CouleursBase({
+    this.clair = Palette.clairParDefaut,
+    this.sombre = Palette.sombreParDefaut,
+    this.lagon = const Color(0xFF20B2AA),
+  });
+
+  final Palette clair, sombre;
+
+  /// Le point du logo, et rien d'autre.
+  final Color lagon;
+
+  Palette get courante => Teinte.sombre ? sombre : clair;
+
+  // Anciens noms, résolus dans le mode courant.
+  Color get fond => courante.papier;
+  Color get surface => courante.papier;
+  Color get piste => courante.vignette;
+  Color get encre => courante.encre;
+  Color get encreDouce => courante.gris;
+  Color get filet => courante.filet;
+
+  /// (texte, fond) des états NC.
+  (Color, Color) get dispoOui => (courante.dispo, courante.fondDispo);
+  (Color, Color) get dispoNon => (courante.absent, courante.fondAbsent);
+  (Color, Color) get dispoInconnu => (courante.aVerifier, courante.fondAVerifier);
+
+  factory CouleursBase.fromJson(Map<String, dynamic> j) {
+    final sombre = j['sombre'];
+    if (sombre is! Map) return const CouleursBase();
+    return CouleursBase(
+      clair: Palette.fromJson(j, Palette.clairParDefaut),
+      sombre: Palette.fromJson(sombre.cast<String, dynamic>(), Palette.sombreParDefaut),
+      lagon: couleurHex(j['lagon'], const Color(0xFF20B2AA)),
+    );
+  }
+}
+
+/// Couleurs de catégorie de DESIGN.md (claire, sombre), pour un index qui ne
+/// porte pas encore `couleur_sombre`.
+const Map<String, (Color, Color)> couleursCategoriesParDefaut = {
+  'tv': (Color(0xFF5E409D), Color(0xFF8B7EC8)),
+  'play': (Color(0xFFA02F6F), Color(0xFFCE5D97)),
+  'cine': (Color(0xFFBC5215), Color(0xFFDA702C)),
+  'news': (Color(0xFF205EA6), Color(0xFF4385BE)),
+};
 
 class Categorie {
   Categorie({
@@ -122,9 +225,8 @@ class Categorie {
     required this.site,
     required this.catalogue,
     required this.types,
-    required this.accent,
-    required this.encre,
-    required this.doux,
+    required this.couleurClaire,
+    required this.couleurSombre,
     required this.icone,
     required this.frequence,
     required this.facettes,
@@ -150,9 +252,19 @@ class Categorie {
   final String catalogue;
   final List<String> types;
 
-  /// Accent (dégradés et décor), encre (textes et boutons pleins, contraste
-  /// ≥ 4,5:1 sur blanc) et doux (fonds de puces et d'icônes).
-  final Color accent, encre, doux;
+  /// Couleur de la catégorie sur le papier clair et sur le papier sombre
+  /// (4,5:1 au moins : on peut écrire du texte avec).
+  final Color couleurClaire, couleurSombre;
+
+  /// La couleur de la catégorie dans le mode courant : un trait, un
+  /// surtitre, un chiffre (jamais un fond pleine largeur).
+  Color get encre => Teinte.sombre ? couleurSombre : couleurClaire;
+
+  /// Ancien accent des dégradés : la même couleur (DESIGN.md n'a plus de dégradé).
+  Color get accent => encre;
+
+  /// Ancien fond « doux » des puces et icônes : le fond de vignette neutre.
+  Color get doux => Teinte.palette.vignette;
 
   /// Nom Material Symbols (`live_tv`, `movie`…).
   final String icone;
@@ -173,19 +285,26 @@ class Categorie {
   final Map<String, dynamic> brut;
 
   factory Categorie.fromJson(Map<String, dynamic> j) {
-    const neutre = Color(0xFF12313F);
     final attribution = _objet(j['attribution']);
+    final id = _texte(j['id']) ?? '?';
+    // Un index qui porte `couleur_sombre` a les couleurs de DESIGN.md ; un
+    // index plus ancien a des tons vifs, remplacés par ceux de DESIGN.md.
+    final nouvelles = j['couleur_sombre'] is String;
+    final defaut = couleursCategoriesParDefaut[id];
+    final claire = nouvelles || defaut == null
+        ? couleurHex(j['couleur_encre'] ?? j['couleur'], defaut?.$1 ?? Palette.clairParDefaut.encre)
+        : defaut.$1;
+    final sombre = nouvelles ? couleurHex(j['couleur_sombre'], defaut?.$2 ?? claire) : (defaut?.$2 ?? claire);
     return Categorie(
-      id: _texte(j['id']) ?? '?',
+      id: id,
       nom: _texte(j['nom']) ?? _texte(j['id']) ?? '?',
       accroche: _texte(j['accroche']) ?? '',
       site: _texte(j['site']) ?? 'https://zimb.app',
       index: _texte(j['index']),
       catalogue: _texte(j['catalogue']) ?? '',
       types: _textes(j['types']),
-      accent: couleurHex(j['couleur'], neutre),
-      encre: couleurHex(j['couleur_encre'] ?? j['couleur'], neutre),
-      doux: couleurHex(j['couleur_douce'], const Color(0xFFE6ECEF)),
+      couleurClaire: claire,
+      couleurSombre: sombre,
       icone: _texte(j['icone']) ?? 'category',
       frequence: _texte(j['frequence']) ?? '',
       facettes: (j['facettes'] is List ? j['facettes'] as List : [])
