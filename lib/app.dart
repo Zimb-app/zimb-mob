@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -75,12 +76,40 @@ class _ZimbAppState extends State<ZimbApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.depot.addListener(_couleurs);
+    _couleurs();
   }
 
-  /// Les couleurs de base viennent de l'index.
+  /// Les couleurs de base viennent de l'index (clair et sombre).
   void _couleurs() {
     final c = widget.depot.index?.couleurs;
-    if (c != null) Z.base = c;
+    if (c == null || identical(c, Z.base)) return;
+    Z.base = c;
+    // Le thème lit ces couleurs : on le reconstruit (après une synchronisation).
+    if (!mounted) return;
+    if (WidgetsBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      setState(() {});
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  /// Le mode du système a changé (clair ou sombre) : les couleurs se résolvent
+  /// dans le mode courant, il faut donc tout reconstruire, y compris les
+  /// widgets qui ne dépendent pas du thème.
+  void _mode(BuildContext context) {
+    final sombre = Theme.of(context).brightness == Brightness.dark;
+    if (Teinte.sombre == sombre) return;
+    Teinte.sombre = sombre;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      void reconstruire(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(reconstruire);
+      }
+
+      if (mounted) (context as Element).visitChildren(reconstruire);
+    });
   }
 
   @override
@@ -111,6 +140,13 @@ class _ZimbAppState extends State<ZimbApp> with WidgetsBindingObserver {
       title: 'Zimb',
       debugShowCheckedModeBanner: false,
       theme: themeZimb(),
+      darkTheme: themeZimb(sombre: true),
+      themeMode: ThemeMode.system,
+      // Le mode est posé avant que les écrans ne lisent leurs couleurs.
+      builder: (context, enfant) {
+        _mode(context);
+        return enfant ?? const SizedBox.shrink();
+      },
       routerConfig: _routeur,
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],
@@ -122,66 +158,54 @@ class _ZimbAppState extends State<ZimbApp> with WidgetsBindingObserver {
 /// Ouvre la fiche d'un élément (la version courte s'affiche tout de suite).
 void ouvrirFiche(BuildContext context, ZimbElement e) => context.push('/f/${Uri.encodeComponent(e.id)}', extra: e);
 
-/// Barre d'onglets des maquettes : blanc 92 %, flou, trait encre 8 %.
+/// Barre de navigation Material (Accueil, Rechercher, Favoris, Plus) : sur
+/// le papier, filet d'encre de 1 px au-dessus ; l'onglet actif est en encre,
+/// avec un trait de 2 px à la place de la pastille (DESIGN.md, « Navigation »).
 class Coquille extends StatelessWidget {
   const Coquille({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
+  static const double echelleLibelles = 1.15;
+
   static const _onglets = [
-    (Icons.home_outlined, Icons.home_rounded, 'Accueil'),
-    (Icons.search_rounded, Icons.search_rounded, 'Rechercher'),
-    (Icons.favorite_border_rounded, Icons.favorite_rounded, 'Favoris'),
-    (Icons.menu_rounded, Icons.menu_rounded, 'Plus'),
+    (Icons.home_outlined, Icons.home, 'Accueil'),
+    (Icons.search, Icons.search, 'Rechercher'),
+    (Icons.favorite_border, Icons.favorite, 'Favoris'),
+    (Icons.menu, Icons.menu, 'Plus'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final bas = MediaQuery.paddingOf(context).bottom;
+    // Les libellés suivent la taille du texte du système jusqu'à 115 % :
+    // au-delà, « RECHERCHER » en capitales ne tient plus dans un quart de
+    // téléphone et se couperait au milieu du mot. La barre grandit avec eux.
+    final echelle = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: echelleLibelles);
+    final libelle = Theme.of(context).navigationBarTheme.labelTextStyle!.resolve(const {})!;
+    final hauteur = 64 + echelle.scale(libelle.fontSize!) * libelle.height!;
     return Scaffold(
       body: shell,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.96),
-          border: Border(top: BorderSide(color: Z.trait8)),
-        ),
-        padding: EdgeInsets.only(bottom: bas > 0 ? bas : 8, top: 6),
-        child: Row(
-          children: [
-            for (final (i, o) in _onglets.indexed)
-              Expanded(
-                child: Semantics(
-                  selected: shell.currentIndex == i,
-                  button: true,
-                  label: o.$3,
-                  excludeSemantics: true,
-                  child: InkWell(
-                    onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-                    child: SizedBox(
-                      height: 56,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            shell.currentIndex == i ? o.$2 : o.$1,
-                            size: 23,
-                            color: shell.currentIndex == i ? Z.encre : Z.encreDouce,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            o.$3,
-                            style: Textes.inter(
-                              11,
-                              shell.currentIndex == i ? FontWeight.w700 : FontWeight.w500,
-                              couleur: shell.currentIndex == i ? Z.encre : Z.encreDouce,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: echelleLibelles,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: Z.encre, width: Mesures.filet),
+            ),
+          ),
+          child: NavigationBar(
+            height: hauteur,
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+            destinations: [
+              for (final (icone, active, nom) in _onglets)
+                NavigationDestination(
+                  icon: Icon(icone),
+                  selectedIcon: Icon(active),
+                  label: nom.toUpperCase(),
+                  tooltip: '',
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

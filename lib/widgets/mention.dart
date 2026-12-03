@@ -31,14 +31,13 @@ class MentionSource extends StatelessWidget {
         Text(
           a.texte,
           textAlign: centree ? TextAlign.center : TextAlign.start,
-          style: Textes.inter(11.5, FontWeight.w400, couleur: Z.encreDouce, interligne: 1.4),
+          style: Textes.serif(13.5, FontWeight.w400, couleur: Z.gris, interligne: 1.35),
         ),
       ],
     );
     if (a.lien == null) return contenu;
     return InkWell(
       onTap: () => ouvrirLien(context, a.lien),
-      borderRadius: BorderRadius.circular(8),
       child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: contenu),
     );
   }

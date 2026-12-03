@@ -10,6 +10,7 @@ import '../outils/dates.dart';
 import '../outils/liens.dart';
 import '../theme/jetons.dart';
 import '../widgets/communs.dart';
+import '../widgets/logo.dart';
 import '../widgets/mention.dart';
 
 class PlusEcran extends StatelessWidget {
@@ -27,18 +28,7 @@ class PlusEcran extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
           children: [
-            Text.rich(
-              TextSpan(
-                text: 'zimb',
-                children: [
-                  TextSpan(
-                    text: '.',
-                    style: TextStyle(color: Z.lagon),
-                  ),
-                ],
-              ),
-              style: Textes.logo,
-            ),
+            const Align(alignment: Alignment.centerLeft, child: LogoZimb(hauteur: 28)),
             const SizedBox(height: 6),
             Text(
               index?.description ?? 'Ce qui est vraiment disponible en Nouvelle-Calédonie.',

@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Captures du banc (affiches TMDB : pas dans git)
+/captures/png/
+/captures/polices/

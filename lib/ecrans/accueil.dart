@@ -1,6 +1,8 @@
-// Accueil « Quoi de neuf » : les catégories, ce soir au ciné, puis les
-// nouveautés de chaque catégorie depuis la dernière visite (logique du hub
-// zimb.app), avec « Déjà vu cette semaine » et « Marquer comme vu ».
+// Accueil : un coup d'œil quotidien (DESIGN.md, « Le programme de la
+// semaine »). Le logo, ce qui est arrivé depuis la dernière visite, puis une
+// rubrique par catégorie (logique du hub zimb.app : nouveautés, « Déjà vu
+// cette semaine », « Voir les N autres »), avec le geste propre au ciné (la
+// grille horaire de « Ce soir au ciné ») et aux actus (la une).
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -14,11 +16,11 @@ import '../donnees/modeles.dart';
 import '../donnees/visites.dart';
 import '../outils/dates.dart';
 import '../theme/jetons.dart';
-import '../widgets/carte_affiche.dart';
 import '../widgets/communs.dart';
-import '../widgets/images.dart';
+import '../widgets/logo.dart';
 import '../widgets/mention.dart';
-import 'cartes.dart';
+import '../widgets/rubrique.dart';
+import '../widgets/vignette.dart';
 
 class AccueilEcran extends StatefulWidget {
   const AccueilEcran({super.key});
@@ -36,80 +38,55 @@ class _AccueilEcranState extends State<AccueilEcran> {
     final depot = context.watch<Depot>();
     final visites = context.watch<Visites>();
     final index = depot.index;
+    final rubriques = <Widget>[];
+    if (index != null) {
+      for (final c in index.categories) {
+        // La grille horaire du ciné passe avant les nouveautés du programme.
+        if (c.id == 'cine') rubriques.add(_CeSoir(depot: depot, categorie: c));
+        if (c.nouveautes != null || c.synchronisation.parCurseur) {
+          rubriques.add(
+            _RubriqueCategorie(
+              categorie: c,
+              depot: depot,
+              visites: visites,
+              tout: _ouvertes.contains(c.id),
+              onTout: () => setState(() => _ouvertes.add(c.id)),
+            ),
+          );
+        }
+      }
+    }
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           color: Z.encre,
+          backgroundColor: Z.papier,
           onRefresh: depot.rafraichir,
           child: CustomScrollView(
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                padding: const EdgeInsets.symmetric(horizontal: Mesures.gouttiere),
                 sliver: SliverList.list(
                   children: [
-                    _Entete(onReglages: () => context.go('/plus')),
-                    const SizedBox(height: 16),
-                    _FausseRecherche(onTap: () => context.go('/recherche')),
-                    const SizedBox(height: 20),
+                    _Entete(jour: depot.maintenant()),
                     if (index == null)
                       MessageEtat(
                         depot.erreurIndex ?? 'Chargement de l’index…',
-                        icone: depot.erreurIndex == null ? Icons.downloading_rounded : Icons.cloud_off_rounded,
+                        icone: depot.erreurIndex == null ? Icons.downloading : Icons.cloud_off,
                         action: depot.erreurIndex == null
                             ? null
-                            : OutlinedButton(onPressed: depot.rafraichir, child: const Text('Réessayer')),
+                            : OutlinedButton(onPressed: depot.rafraichir, child: Text('Réessayer'.toUpperCase())),
                       )
                     else ...[
-                      const TitreSection('Catégories'),
-                      const SizedBox(height: 12),
-                      _Tuiles(depot: depot, index: index),
+                      _Raccourcis(index: index, depot: depot, visites: visites),
+                      _Visite(depot: depot, visites: visites),
+                      for (final r in rubriques) ...[r, const SizedBox(height: 10)],
+                      _Pied(index: index, depot: depot),
                     ],
                   ],
                 ),
               ),
-              if (index != null) ...[
-                SliverToBoxAdapter(child: _CeSoir(depot: depot)),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: _BandeauVisite(depot: depot, visites: visites),
-                  ),
-                ),
-                for (final c in index.categories.where((c) => c.nouveautes != null || c.synchronisation.parCurseur))
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                    sliver: SliverToBoxAdapter(
-                      child: _SectionCategorie(
-                        categorie: c,
-                        depot: depot,
-                        visites: visites,
-                        tout: _ouvertes.contains(c.id),
-                        onTout: () => setState(() => _ouvertes.add(c.id)),
-                      ),
-                    ),
-                  ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
-                  sliver: SliverList.list(
-                    children: [
-                      for (final c in index.categories.where((c) => c.attribution?.obligatoire == true)) ...[
-                        MentionSource(categorie: c, logoSvg: c.id == 'tv' ? depot.logoTmdb : null, centree: true),
-                        const SizedBox(height: 10),
-                      ],
-                      Center(
-                        child: TextButton(
-                          onPressed: () => context.go('/plus'),
-                          child: Text(
-                            'Toutes les sources',
-                            style: Textes.inter(13, FontWeight.w600, couleur: Z.base.dispoOui.$1),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -118,76 +95,97 @@ class _AccueilEcranState extends State<AccueilEcran> {
   }
 }
 
+/// Le logo, et la date du jour comme en tête d'un programme ; filet d'encre
+/// de 1 px dessous.
 class _Entete extends StatelessWidget {
-  const _Entete({required this.onReglages});
-  final VoidCallback onReglages;
+  const _Entete({required this.jour});
+  final DateTime jour;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text.rich(
-              TextSpan(
-                text: 'zimb',
-                children: [
-                  TextSpan(
-                    text: '.',
-                    style: TextStyle(color: Z.lagon),
-                  ),
-                ],
-              ),
-              style: Textes.logo,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(
+        bottom: BorderSide(color: Z.encre, width: Mesures.filet),
+      ),
+    ),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Row(
+        children: [
+          const LogoZimb(hauteur: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              majuscule(dateJour(jour)),
+              textAlign: TextAlign.end,
+              style: Textes.meta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 2),
-            Text('Ce qui est vraiment dispo en Nouvelle-Calédonie', style: Textes.meta),
-          ],
-        ),
+          ),
+        ],
       ),
-      Material(
-        color: Z.surface,
-        shape: CircleBorder(side: BorderSide(color: Z.trait10)),
-        child: IconButton(
-          tooltip: 'Réglages et sources',
-          onPressed: onReglages,
-          icon: Icon(Icons.settings_outlined, color: Z.encre, size: 21),
-        ),
-      ),
-    ],
+    ),
   );
 }
 
-class _FausseRecherche extends StatelessWidget {
-  const _FausseRecherche({required this.onTap});
-  final VoidCallback onTap;
+/// Les catalogues, en une rangée de liens sous l'en-tête : le nom de la
+/// catégorie et le nombre de nouveautés en mono.
+class _Raccourcis extends StatelessWidget {
+  const _Raccourcis({required this.index, required this.depot, required this.visites});
+  final ZimbIndex index;
+  final Depot depot;
+  final Visites visites;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: Z.filet)),
+    ),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (i, c) in index.categories.indexed)
+            _Raccourci(
+              categorie: c,
+              neufs: depot.nouveautes[c.id]?.where(visites.estNeuf).length ?? 0,
+              dernier: i == index.categories.length - 1,
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Raccourci extends StatelessWidget {
+  const _Raccourci({required this.categorie, required this.neufs, required this.dernier});
+  final Categorie categorie;
+  final int neufs;
+  final bool dernier;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Rechercher',
-    child: Container(
-      height: 50,
-      decoration: BoxDecoration(
-        color: Z.surface,
-        borderRadius: BorderRadius.circular(Rayons.champ),
-        border: Border.all(color: Z.trait10),
-        boxShadow: Ombres.champ,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(Rayons.champ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Icon(Icons.search_rounded, color: Z.encre, size: 21),
-                const SizedBox(width: 10),
-                Text('Un film, un jeu, une séance…', style: Textes.inter(15, FontWeight.w400, couleur: Z.encreDouce)),
-              ],
+    label:
+        '${categorie.nom}${neufs > 0 ? ', $neufs ${neufs > 1 ? 'nouveautés' : 'nouveauté'}' : ''} : ouvrir le catalogue',
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: () => context.go('/c/${categorie.id}'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Mesures.cible),
+        child: Padding(
+          padding: EdgeInsets.only(right: dernier ? 4 : 18),
+          child: Center(
+            widthFactor: 1,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: categorie.nom.toUpperCase()),
+                  if (neufs > 0) ...[const TextSpan(text: ' '), TextSpan(text: '$neufs', style: Textes.chiffres())],
+                ],
+              ),
+              style: Textes.label(),
             ),
           ),
         ),
@@ -196,201 +194,10 @@ class _FausseRecherche extends StatelessWidget {
   );
 }
 
-class _Tuiles extends StatelessWidget {
-  const _Tuiles({required this.depot, required this.index});
-  final Depot depot;
-  final ZimbIndex index;
-
-  @override
-  Widget build(BuildContext context) => GridView.count(
-    crossAxisCount: 2,
-    mainAxisSpacing: 12,
-    crossAxisSpacing: 12,
-    childAspectRatio: 1.32,
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    padding: EdgeInsets.zero,
-    children: [for (final c in index.categories) _Tuile(categorie: c, depot: depot)],
-  );
-}
-
-class _Tuile extends StatelessWidget {
-  const _Tuile({required this.categorie, required this.depot});
-  final Categorie categorie;
-  final Depot depot;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = categorie;
-    final n = depot.total(c.id);
-    final enDirect = c.synchronisation.parCurseur;
-    final etat = depot.etat(c.id);
-    return Container(
-      decoration: decorationCarte(rayon: Rayons.tuile),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Rayons.tuile),
-          onTap: () => context.go('/c/${c.id}'),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(color: c.doux, borderRadius: BorderRadius.circular(13)),
-                      child: Icon(iconeCategorie(c.icone), color: c.encre, size: 22),
-                    ),
-                    const Spacer(),
-                    if (etat.enCours && n == 0)
-                      SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: c.encre))
-                    else if (enDirect)
-                      Pastille('Direct', fond: c.doux, encre: c.encre, icone: Icons.circle)
-                    else if (n > 0)
-                      Pastille('$n', fond: c.doux, encre: c.encre),
-                  ],
-                ),
-                const Spacer(),
-                Text(c.nom, style: Textes.inter(17, FontWeight.w700, lettres: -0.17)),
-                Text(
-                  c.accroche,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Textes.inter(12, FontWeight.w400, couleur: Z.encreDouce, interligne: 1.25),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// « Ce soir au ciné » : les prochaines séances du jour, toutes salles.
-class _CeSoir extends StatelessWidget {
-  const _CeSoir({required this.depot});
-  final Depot depot;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = depot.index?.categorie('cine');
-    if (c == null) return const SizedBox.shrink();
-    final maintenant = depot.maintenant();
-    final aujourdhui = jourNoumea(maintenant);
-    final prochaines = <(Seance, ZimbElement)>[];
-    for (final e in depot.elements('cine')) {
-      for (final s in SeancesCine.duFilm(e, depot.seances)) {
-        if (s.jour == aujourdhui && !s.debut.isBefore(maintenant)) {
-          prochaines.add((s, e));
-          break; // la prochaine séance de chaque film
-        }
-      }
-    }
-    if (prochaines.isEmpty) return const SizedBox.shrink();
-    prochaines.sort((a, b) => a.$1.debut.compareTo(b.$1.debut));
-    return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TitreSection(
-              "Ce soir au ciné",
-              couleur: c.encre,
-              droite: TextButton(
-                onPressed: () => context.go('/c/cine'),
-                child: Text('Tout voir', style: Textes.inter(13, FontWeight.w600, couleur: c.encre)),
-              ),
-            ),
-          ),
-          // Affiches en portrait, l'heure de la prochaine séance posée dessus.
-          SizedBox(
-            height: 262,
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
-              scrollDirection: Axis.horizontal,
-              itemCount: prochaines.length.clamp(0, 12),
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, i) {
-                final (s, e) = prochaines[i];
-                final salle = depot.seances?.cinema(s.cinema).court ?? s.cinema;
-                final affiche = declinaisonDe('cine').imageEntete(e);
-                return SizedBox(
-                  width: 136,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => ouvrirFiche(context, e),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 136,
-                          height: 136 / ratioA4,
-                          decoration: BoxDecoration(
-                            color: c.doux,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: Ombres.carte,
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                if (affiche != null) ImageReseau(affiche, largeur: 136),
-                                Positioned(
-                                  left: 8,
-                                  bottom: 8,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.92),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      s.heure,
-                                      style: Textes.inter(
-                                        15,
-                                        FontWeight.w800,
-                                        lettres: -0.3,
-                                      ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          e.titre,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Textes.inter(13.5, FontWeight.w700),
-                        ),
-                        Text('$salle${s.version == null ? '' : ' · ${s.version}'}', style: Textes.petit),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// « Depuis votre dernière visite, … » et le bouton « Marquer comme vu ».
-class _BandeauVisite extends StatelessWidget {
-  const _BandeauVisite({required this.depot, required this.visites});
+/// « 421 nouveautés depuis votre dernière visite », la date de cette visite
+/// et le bouton « Marquer comme vu » (cadre d'encre).
+class _Visite extends StatelessWidget {
+  const _Visite({required this.depot, required this.visites});
   final Depot depot;
   final Visites visites;
 
@@ -398,57 +205,60 @@ class _BandeauVisite extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = depot.nouveautes.values.fold<int>(0, (s, l) => s + (l?.where(visites.estNeuf).length ?? 0));
     final ref = visites.reference;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text('Quoi de neuf', style: Textes.inter(22, FontWeight.w800, lettres: -0.5))),
-            if (total > 0)
-              Pastille(
-                '$total ${total > 1 ? 'nouveautés' : 'nouveauté'}',
-                fond: Z.base.dispoOui.$2,
-                encre: Z.base.dispoOui.$1,
-                grande: true,
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text.rich(
-          ref == null
-              ? const TextSpan(text: 'Première visite : les nouveautés de la semaine')
-              : TextSpan(
-                  text: 'Depuis votre dernière visite, ',
-                  children: [
-                    TextSpan(
-                      text: dateLongue(ref),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-          style: Textes.meta,
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: total == 0 ? null : visites.marquerVu,
-          icon: const Icon(Icons.done_all_rounded, size: 18),
-          label: const Text('Marquer comme vu'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Z.encre,
-            side: BorderSide(color: Z.trait12),
-            backgroundColor: Z.surface,
-            minimumSize: const Size(0, 44),
-            shape: const StadiumBorder(),
-            textStyle: Textes.inter(13.5, FontWeight.w600),
+    final phrase = Textes.serif(20, FontWeight.w400, interligne: 1.2);
+    final TextSpan texte;
+    if (ref == null) {
+      texte = const TextSpan(text: 'Première visite : les nouveautés de la semaine');
+    } else if (total == 0) {
+      texte = const TextSpan(text: 'Rien de neuf depuis votre dernière visite');
+    } else {
+      texte = TextSpan(
+        children: [
+          TextSpan(
+            text: '$total ${total > 1 ? 'nouveautés' : 'nouveauté'}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-        ),
-      ],
+          const TextSpan(text: ' depuis votre dernière visite'),
+        ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text.rich(texte, style: phrase),
+          Row(
+            children: [
+              Expanded(child: Text(ref == null ? 'Bienvenue' : majuscule(dateLongue(ref)), style: Textes.meta)),
+              if (ref == null || total > 0) ...[
+                const SizedBox(width: 12),
+                OutlinedButton(
+                  onPressed: total == 0 ? null : visites.marquerVu,
+                  child: Text('Marquer comme vu'.toUpperCase()),
+                ),
+              ] else
+                const SizedBox(height: Mesures.cible),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _SectionCategorie extends StatelessWidget {
-  const _SectionCategorie({
+/// La vignette d'un élément de liste, d'après la déclinaison de sa catégorie.
+FormeListe formeListe(ZimbElement e) => switch (declinaisonDe(e.projet).forme(e)) {
+  FormeVignette.affiche => FormeListe.affiche,
+  FormeVignette.carree => e.type == 'jeu' ? FormeListe.icone : FormeListe.carree,
+  FormeVignette.bandeau => FormeListe.carree,
+  FormeVignette.sans => FormeListe.aucune,
+};
+
+int _sources(ZimbElement e) => e.details['nb_sources'] is int ? e.details['nb_sources'] as int : 0;
+
+class _RubriqueCategorie extends StatelessWidget {
+  const _RubriqueCategorie({
     required this.categorie,
     required this.depot,
     required this.visites,
@@ -462,98 +272,83 @@ class _SectionCategorie extends StatelessWidget {
   final bool tout;
   final VoidCallback onTout;
 
+  bool get _actus => categorie.synchronisation.parCurseur;
+
   @override
   Widget build(BuildContext context) {
     final c = categorie;
     final charge = depot.nouveautes.containsKey(c.id);
     final liste = depot.nouveautes[c.id];
-    final ctx = contexteDe(depot, c.id);
+    final maintenant = depot.maintenant();
     final section = liste == null ? null : SectionNouveautes.decouper(liste, visites.estNeuf, tout: tout);
+    final d = declinaisonDe(c.id);
 
-    // Les nouveautés en grandes cartes portrait ; le « déjà vu » en cartes
-    // compactes, en retrait.
-    final colonnes = declinaisonDe(c.id).colonnes(MediaQuery.sizeOf(context).width);
-    Widget carte(Nouveaute n, {required bool vu}) {
+    Widget element(Nouveaute n, {required bool vu, bool une = false}) {
       final e = depot.element(n.element.id) ?? n.element;
-      final surtitre = [_surtitre(e, ctx), quand(n.ajouteLe, maintenant: ctx.maintenant)].join(' · ');
-      final sous = c.synchronisation.parCurseur ? null : e.sousTitre;
-      if (vu) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: carteCourte(context, e, ctx, surtitre: surtitre, sousTitre: sous, attenuee: true),
-        );
-      }
-      return carteAffiche(context, e, ctx, surtitre: surtitre, sousTitre: sous, compacte: colonnes > 1);
+      final forme = formeListe(e);
+      final sur = _surtitre(e);
+      final moment = quand(n.ajouteLe, maintenant: maintenant);
+      return ElementListe(
+        titre: e.titre,
+        onTap: () => ouvrirFiche(context, e),
+        vignette: forme == FormeListe.aucune ? null : VignetteListe(element: e, forme: forme),
+        meta: _actus ? _metaActus(e) : e.sousTitre,
+        texte: une ? e.description : null,
+        styleTitre: une ? Textes.une : null,
+        labels: [
+          if (sur.isNotEmpty) Text(sur.toUpperCase(), style: Textes.label(vu ? Z.gris : c.encre)),
+          Text(moment.toUpperCase(), style: Textes.label(Z.gris)),
+          // Seuls les états vérifiés : « à vérifier » sur presque chaque ligne
+          // ne dirait rien, et l'ocre attirerait l'œil pour rien.
+          if (d.badgeNc && e.dispoNc != null) PuceNc(e.dispoNc, eteinte: vu),
+        ],
+      );
     }
 
-    final enTete = Row(
-      children: [
-        Container(
-          width: 16,
-          height: 3,
-          decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2)),
-        ),
-        const SizedBox(width: 8),
-        Text(c.nom, style: Textes.inter(18, FontWeight.w800, lettres: -0.3)),
-        const SizedBox(width: 8),
-        if (section != null && section.nbNeufs > 0)
-          Pastille('${section.nbNeufs} nouveau${section.nbNeufs > 1 ? 'x' : ''}', fond: c.doux, encre: c.encre),
-        const Spacer(),
-        TextButton(
-          onPressed: () => context.go('/c/${c.id}'),
-          child: Text('Tout voir', style: Textes.inter(13, FontWeight.w600, couleur: c.encre)),
-        ),
-      ],
+    final corps = <Widget>[];
+    void message(String texte) => corps.add(
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(texte, style: Textes.meta),
+      ),
     );
 
-    final corps = <Widget>[];
     if (!charge) {
-      corps.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text('Chargement…', style: Textes.meta),
-        ),
-      );
+      message('Chargement…');
     } else if (section == null) {
-      corps.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text("Indisponible pour l'instant.", style: Textes.meta),
-        ),
-      );
+      message("Indisponible pour l'instant.");
     } else if (liste!.isEmpty) {
-      corps.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text('Rien cette semaine.', style: Textes.meta),
-        ),
-      );
+      message('Rien cette semaine.');
     } else {
-      if (section.nbNeufs == 0) {
-        corps.add(
-          _Separateur(
-            visites.reference == null
-                ? 'Déjà vu cette semaine'
-                : 'Rien de neuf depuis votre dernière visite · déjà vu cette semaine',
-          ),
-        );
+      var neufs = section.neufs;
+      var vus = section.vus;
+      // Actus : la une, l'histoire la plus suivie (le plus de sources), en tête.
+      Nouveaute? une;
+      if (_actus) {
+        final pool = neufs.isNotEmpty ? neufs : vus;
+        if (pool.isNotEmpty) {
+          une = pool.reduce(
+            (a, b) =>
+                _sources(depot.element(b.element.id) ?? b.element) > _sources(depot.element(a.element.id) ?? a.element)
+                ? b
+                : a,
+          );
+          if (neufs.isNotEmpty) {
+            neufs = [une, ...neufs.where((x) => !identical(x, une))];
+          } else {
+            vus = [une, ...vus.where((x) => !identical(x, une))];
+          }
+        }
       }
-      // Une colonne de grandes cartes, deux pour les jeux (cartes carrées).
-      for (final ligne in enLignes(section.neufs, colonnes)) {
-        corps.add(
-          Padding(
-            padding: EdgeInsets.only(bottom: colonnes > 1 ? 12 : 18),
-            child: colonnes == 1
-                ? carte(ligne.first, vu: false)
-                : LigneCartes(colonnes: colonnes, cartes: [for (final n in ligne) carte(n, vu: false)]),
-          ),
-        );
+      if (section.nbNeufs == 0 && visites.reference != null) {
+        message('Rien de neuf depuis votre dernière visite.');
       }
-      if (section.neufs.isNotEmpty && section.vus.isNotEmpty) {
-        corps.add(const _Separateur('Déjà vu cette semaine'));
+      for (final n in neufs) {
+        corps.add(element(n, vu: false, une: identical(n, une)));
       }
-      for (final n in section.vus) {
-        corps.add(carte(n, vu: true));
+      if (vus.isNotEmpty) corps.add(const SeparateurVu('Déjà vu cette semaine'));
+      for (final n in vus) {
+        corps.add(element(n, vu: true, une: neufs.isEmpty && identical(n, une)));
       }
     }
     if (c.id == 'tv' && depot.departs.isNotEmpty) {
@@ -561,65 +356,46 @@ class _SectionCategorie extends StatelessWidget {
     }
     if (section != null && section.reste > 0) {
       corps.add(
-        Center(
-          child: TextButton(
-            onPressed: onTout,
-            child: Text(
-              'Voir les ${section.reste} autres de la semaine',
-              style: Textes.inter(13.5, FontWeight.w600, couleur: c.encre),
-            ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LienAction(
+            section.reste == 1 ? 'Voir le dernier de la semaine' : 'Voir les ${section.reste} autres de la semaine',
+            onTap: onTout,
           ),
         ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [enTete, const SizedBox(height: 6), ...corps],
+    final n = section?.nbNeufs ?? 0;
+    return Rubrique(
+      titre: c.nom,
+      couleur: c.encre,
+      compteur: n == 0 ? null : (_actus ? '$n nouvelle${n > 1 ? 's' : ''}' : '$n nouveau${n > 1 ? 'x' : ''}'),
+      action: 'Tout voir',
+      onAction: () => context.go('/c/${c.id}'),
+      semantiqueAction: 'Tout voir : ${c.nom}',
+      enfants: corps,
     );
   }
 
-  String _surtitre(ZimbElement e, ContexteZimb ctx) {
-    if (e.projet == 'news') {
-      return majuscule('${e.details['categorie'] ?? ctx.nomType(e.type)}');
-    }
-    // La première étiquette qui n'est pas déjà dans le sous-titre (phase d'un
-    // jeu, salle de cinéma…), sinon le type.
+  /// La première étiquette qui n'est pas déjà dans le sous-titre (phase d'un
+  /// jeu, plateforme…), sinon le type ; la rubrique pour les actus.
+  String _surtitre(ZimbElement e) {
+    if (e.projet == 'news') return majuscule('${e.details['categorie'] ?? ''}');
     final sous = e.sousTitre ?? '';
     for (final t in e.etiquettes) {
       if (t != "Aujourd'hui" && !sous.contains(t)) return t;
     }
-    return ctx.nomType(e.type);
+    return depot.index?.nomType(e.type) ?? e.type;
+  }
+
+  String? _metaActus(ZimbElement e) {
+    final n = _sources(e);
+    return n == 0 ? e.sousTitre : '$n ${n > 1 ? 'sources' : 'source'}';
   }
 }
 
-class _Separateur extends StatelessWidget {
-  const _Separateur(this.texte);
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4, bottom: 10),
-    child: Row(
-      children: [
-        Expanded(child: Divider(color: Z.trait10)),
-        Flexible(
-          flex: 8,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Text(
-              texte,
-              textAlign: TextAlign.center,
-              style: Textes.inter(12, FontWeight.w600, couleur: Z.encreDouce),
-            ),
-          ),
-        ),
-        Expanded(child: Divider(color: Z.trait10)),
-      ],
-    ),
-  );
-}
-
-/// « Partis récemment des plateformes » (departs.json de tv).
+/// « Partis récemment des plateformes » (departs.json de tv) : ceux d'avant
+/// la dernière visite en gris note.
 class _Departs extends StatelessWidget {
   const _Departs(this.departs, this.visites);
   final List<Depart> departs;
@@ -629,27 +405,238 @@ class _Departs extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = visites.reference == null ? '' : jourNoumea(visites.reference!);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Separateur('Partis récemment des plateformes'),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final d in departs.take(12))
-              Opacity(
-                opacity: d.date.compareTo(ref) > 0 ? 1 : 0.6,
-                child: Pastille(
-                  '${d.titre} · ${d.plateforme}, ${dateCourte(lireDate(d.date)!)}',
-                  fond: Z.surface,
-                  encre: Z.encre,
-                  bord: Z.trait10,
-                ),
+        const SeparateurVu('Partis récemment des plateformes'),
+        for (final d in departs.take(6))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: d.titre,
+                    style: Textes.serif(16, FontWeight.w500, couleur: d.date.compareTo(ref) > 0 ? Z.encre : Z.gris),
+                  ),
+                  TextSpan(
+                    text: '  ${[if (d.plateforme.isNotEmpty) d.plateforme, dateCourte(lireDate(d.date)!)].join(', ')}',
+                    style: Textes.meta,
+                  ),
+                ],
               ),
-          ],
-        ),
-        const SizedBox(height: 10),
+            ),
+          ),
+        const SizedBox(height: 6),
       ],
     );
   }
+}
+
+/// « Ce soir au ciné » : la grille horaire, le geste propre au ciné. Une ligne
+/// par film, une colonne de mono par cinéma ; les séances passées en gris
+/// note, les suivantes à l'encre. Après la dernière séance, celles de demain.
+class _CeSoir extends StatelessWidget {
+  const _CeSoir({required this.depot, required this.categorie});
+  final Depot depot;
+  final Categorie categorie;
+
+  static const int lignes = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final maintenant = depot.maintenant();
+    final aujourdhui = jourNoumea(maintenant);
+    final demain = jourNoumea(maintenant.add(const Duration(days: 1)));
+
+    List<(ZimbElement, List<Seance>)> films(String jour) {
+      final r = <(ZimbElement, List<Seance>)>[];
+      for (final e in depot.elements('cine')) {
+        final s = SeancesCine.duFilm(e, depot.seances).where((s) => s.jour == jour).toList();
+        if (s.any((x) => !x.debut.isBefore(maintenant))) r.add((e, s));
+      }
+      DateTime prochaine(List<Seance> l) => l.firstWhere((x) => !x.debut.isBefore(maintenant)).debut;
+      r.sort((a, b) => prochaine(a.$2).compareTo(prochaine(b.$2)));
+      return r;
+    }
+
+    var jour = aujourdhui;
+    var liste = films(aujourdhui);
+    if (liste.isEmpty) {
+      jour = demain;
+      liste = films(demain);
+    }
+    if (liste.isEmpty) return const SizedBox.shrink();
+
+    // Les cinémas du jour, dans l'ordre de seances.json.
+    final connus = depot.seances?.cinemas.keys.toList() ?? const <String>[];
+    final codes = {for (final (_, s) in liste) ...s.map((x) => x.cinema)}.toList()
+      ..sort((a, b) {
+        final ia = connus.indexOf(a), ib = connus.indexOf(b);
+        return (ia < 0 ? 99 : ia).compareTo(ib < 0 ? 99 : ib);
+      });
+    final salles = depot.seances ?? SeancesCine(cinemas: const {}, parFilm: const {});
+    String nomCinema(String code) => salles.cinema(code).court;
+
+    final visibles = liste.take(lignes).toList();
+    return Rubrique(
+      titre: jour != aujourdhui
+          ? 'Demain au ciné'
+          : enNoumea(maintenant).hour < 17
+          ? "Aujourd'hui au ciné"
+          : 'Ce soir au ciné',
+      couleur: categorie.encre,
+      compteur: '${liste.length} film${liste.length > 1 ? 's' : ''}',
+      action: 'Tout voir',
+      onAction: () => context.go('/c/cine'),
+      semantiqueAction: 'Tout voir : séances du ciné',
+      enfants: [
+        // En-tête des colonnes : les cinémas.
+        Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 6),
+          child: Row(
+            children: [
+              const Expanded(flex: 5, child: SizedBox.shrink()),
+              for (final code in codes)
+                Expanded(
+                  flex: 3,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      nomCinema(code).toUpperCase(),
+                      style: Textes.label(Z.gris),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        for (final (e, seances) in visibles)
+          _LigneHoraire(element: e, seances: seances, codes: codes, maintenant: maintenant, nomCinema: nomCinema),
+        if (liste.length > visibles.length)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LienAction(
+              liste.length - visibles.length == 1
+                  ? 'Voir le dernier film'
+                  : 'Voir les ${liste.length - visibles.length} autres films',
+              onTap: () => context.go('/c/cine'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LigneHoraire extends StatelessWidget {
+  const _LigneHoraire({
+    required this.element,
+    required this.seances,
+    required this.codes,
+    required this.maintenant,
+    required this.nomCinema,
+  });
+
+  final ZimbElement element;
+  final List<Seance> seances;
+  final List<String> codes;
+  final DateTime maintenant;
+  final String Function(String) nomCinema;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = element;
+    final versions = {for (final s in seances) ?s.version}.join(' · ');
+    final longueur = e.details['duree_min'] is int ? duree(e.details['duree_min'] as int) : null;
+    final meta = [?longueur, if (versions.isNotEmpty) versions].join(' · ');
+    final aVenir = seances.where((s) => !s.debut.isBefore(maintenant)).toList();
+    final semantique = [
+      e.titre,
+      for (final code in codes)
+        if (aVenir.any((s) => s.cinema == code))
+          '${nomCinema(code)} : ${aVenir.where((s) => s.cinema == code).map((s) => s.heure).join(', ')}',
+    ].join('. ');
+    return Semantics(
+      button: true,
+      label: semantique,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Z.filet)),
+        ),
+        child: InkWell(
+          onTap: () => ouvrirFiche(context, e),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Mesures.cible),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          e.titre,
+                          style: Textes.serif(16.5, FontWeight.w500, interligne: 1.15),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (meta.isNotEmpty)
+                          Text(meta, style: Textes.meta, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
+                  for (final code in codes)
+                    Expanded(
+                      flex: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8, top: 1),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          children: [
+                            for (final s in seances.where((s) => s.cinema == code))
+                              Text(
+                                s.heure,
+                                style: Textes.chiffres(s.debut.isBefore(maintenant) ? Z.gris : Z.encre, 15),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pied de l'accueil : les mentions exigées (TMDB : logo et phrase ; IGDB)
+/// et le lien vers toutes les sources.
+class _Pied extends StatelessWidget {
+  const _Pied({required this.index, required this.depot});
+  final ZimbIndex index;
+  final Depot depot;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 18, bottom: 32),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final c in index.categories.where((c) => c.attribution?.obligatoire == true)) ...[
+          MentionSource(categorie: c, logoSvg: c.id == 'tv' ? depot.logoTmdb : null),
+          const SizedBox(height: 8),
+        ],
+        LienAction('Toutes les sources', onTap: () => context.go('/plus')),
+      ],
+    ),
+  );
 }

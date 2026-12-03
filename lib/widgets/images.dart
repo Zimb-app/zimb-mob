@@ -34,8 +34,27 @@ class ImageReseau extends StatelessWidget {
   final Widget? repli;
   final Color? fond;
 
+  /// Banc de captures (`captures/`) : fournit les images préchargées en
+  /// mémoire, sans cache disque ni réseau. Vide dans l'application.
+  @visibleForTesting
+  static ImageProvider? Function(String url)? fournisseurDeTest;
+
   @override
   Widget build(BuildContext context) {
+    final test = fournisseurDeTest;
+    if (test != null) {
+      final vide = fond == null ? const SizedBox.shrink() : ColoredBox(color: fond!);
+      final image = test(url);
+      if (image == null) return repli ?? vide;
+      return Image(
+        image: image,
+        fit: fit,
+        alignment: alignement,
+        width: largeur,
+        height: hauteur,
+        errorBuilder: (_, _, _) => repli ?? vide,
+      );
+    }
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return CachedNetworkImage(
       imageUrl: url,
